@@ -79,7 +79,7 @@ h2{margin:4px 0 14px;font-size:22px}
 <div id="mod" class="mod"><div class="sheet" id="sh"></div></div>
 <div id="toast"></div>
 <script>
-const VER=18;
+const VER=19;
 (async()=>{try{if(location.protocol=='file:')return;const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});if(!r.ok)return;const h=await r.text(),m=h.match(/const VER=(\d+);/);if(m&&+m[1]>VER&&!sessionStorage.getItem('upd'+m[1])){sessionStorage.setItem('upd'+m[1],1);location.replace(location.pathname+'?v='+m[1])}}catch(e){}})();
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],K='alltag-v1';
 let S=Object.assign({shop:[],wk:[],done:{},hh:[],hd:{},rem:[],topic:''},JSON.parse(localStorage.getItem(K)||'{}'));
@@ -172,13 +172,15 @@ ${W.length?W.map(k=>`<div class="card list"><div class="it"><strong class="gr1">
 <button class="btn" onclick="addSch()">Training einplanen</button><button class="btn sec" onclick="addEv()">Eigenen Termin eintragen</button>
 <h3>Termine</h3>${S.sch.length?`<div class="card list">${S.sch.map(c=>`<div class="it"><div class="gr1">${esc((S.wk.find(k=>k.id==c.wid)||{}).name)}<small>${schTxt(c)}</small></div><button class="x" aria-label="Termin löschen" onclick="if(confirm('Termin löschen?')){S.sch=S.sch.filter(x=>x.id!='${c.id}');R()}">×</button></div>`).join('')}</div>`:'<p class="emp">Noch keine Termine.</p>'}
 <h3>Trainingspläne</h3>${S.wk.length?`<div class="card list">${S.wk.map(k=>`<div class="it"><div class="gr1">${esc(k.name)}<small>${k.ex.length} Übungen</small></div><button class="x" aria-label="Bearbeiten" onclick="editWk('${k.id}')">✎</button><button class="x" aria-label="Löschen" onclick="if(confirm('Plan und seine Termine löschen?')){S.sch=S.sch.filter(c=>c.wid!='${k.id}');del('wk','${k.id}')}">×</button></div>`).join('')}</div>`:''}
-<button class="btn sec" onclick="editWk()">Neuen Trainingsplan anlegen</button>`}
+<button class="btn sec" onclick="editWk()">Neuen Trainingsplan anlegen</button>
+${S.wk.length||S.sch.length||S.ev.length?`<button class="btn red" onclick="clrTrain()">Mein Training auf diesem Handy komplett löschen</button>`:''}<small style="text-align:center">Training und eigene Termine bleiben nur auf diesem Handy und werden nicht mit der Familie geteilt.</small>`}
 const evFor=ds=>S.ev.filter(e=>e.date==ds||(e.wk&&ds>e.date&&wdx(day(e.date))==wdx(day(ds)))).sort((a,b)=>(a.tm||'').localeCompare(b.tm||''));
 function addEv(){modal(`<h2>Eigener Termin</h2><div class="f"><small>Nur für dich, nicht für die Familie sichtbar.</small><input id="et" placeholder="Titel, z. B. Schwimmen"><textarea id="en" rows="2" placeholder="Notiz (optional)"></textarea><input id="ed" type="date" value="${sel}"><input id="etm" type="time"><label class="tg"><input type="checkbox" id="ew">Jede Woche wiederholen</label><label class="tg"><input type="checkbox" id="ep">Push-Erinnerung an mich (nur bei Uhrzeit, einmalig)</label><button class="btn" onclick="saveEv()">Speichern</button><button class="btn sec" onclick="closeM()">Abbrechen</button></div>`)}
 function saveEv(){const t=$('#et').value.trim(),d=$('#ed').value;if(!t||!d)return toast('Gib Titel und Datum an.');const e={id:uid(),t,n:$('#en').value.trim(),date:d,tm:$('#etm').value,wk:$('#ew').checked};S.ev.push(e);
  if($('#ep').checked&&e.tm&&!e.wk){const at=new Date(d+'T'+e.tm).getTime();if(at>Date.now()+1e4)S.rem.push({id:uid(),t,n:e.n,at,s:'wait'})}
  closeM();R();sync();toast('Termin gespeichert')}
 function delEv(id){if(confirm('Termin löschen?')){S.ev=S.ev.filter(e=>e.id!=id);R()}}
+function clrTrain(){if(!confirm('Alle Trainingspläne, Trainingstermine und eigenen Termine auf DIESEM Handy löschen? Das betrifft nur dieses Handy.'))return;S.wk=[];S.sch=[];S.ev=[];S.done={};R();toast('Training gelöscht')}
 function tgEx(k){S.done[k]?delete S.done[k]:S.done[k]=1;R()}
 function editWk(id){const k=S.wk.find(x=>x.id==id)||{name:'',ex:[]};
  modal(`<h2>${id?'Plan bearbeiten':'Neuer Trainingsplan'}</h2><div class="f"><input id="wn" placeholder="Name, z. B. Oberkörper" value="${esc(k.name)}">
