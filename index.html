@@ -79,7 +79,7 @@ h2{margin:4px 0 14px;font-size:22px}
 <div id="mod" class="mod"><div class="sheet" id="sh"></div></div>
 <div id="toast"></div>
 <script>
-const VER=10;
+const VER=15;
 (async()=>{try{if(location.protocol=='file:')return;const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});if(!r.ok)return;const h=await r.text(),m=h.match(/const VER=(\d+);/);if(m&&+m[1]>VER&&!sessionStorage.getItem('upd'+m[1])){sessionStorage.setItem('upd'+m[1],1);location.replace(location.pathname+'?v='+m[1])}}catch(e){}})();
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],K='alltag-v1';
 let S=Object.assign({shop:[],wk:[],done:{},hh:[],hd:{},rem:[],topic:''},JSON.parse(localStorage.getItem(K)||'{}'));
@@ -106,7 +106,7 @@ function del(k,id){S[k]=S[k].filter(x=>x.id!=id);R()}
 
 /* Daten-Migration */
 S.lists=S.lists||[{id:uid(),name:'Einkaufsliste',items:(S.shop||[]).map(x=>({...x,u:'Stk.',p:x.q*x.p}))}];delete S.shop;
-S.al=S.al||S.lists[0].id;S.hv=S.hv||['Zimmer saugen','Erdgeschoss saugen','Ersten Stock saugen','Bad unten putzen','Bad oben putzen','Mit Wanja spazieren gehen','Frühstück machen','Mittagessen machen','Abendessen machen','Einkaufen gehen'];S.pp=S.pp||[];S.hf=S.hf||'';
+S.al=S.al||S.lists[0].id;S.hv=S.hv||['Zimmer saugen','Erdgeschoss saugen','Ersten Stock saugen','Bad unten putzen','Bad oben putzen','Mit Wanja spazieren gehen','Frühstück machen','Mittagessen machen','Abendessen machen','Einkaufen gehen'];S.pp=S.pp||[];S.hf=S.hf||'';S.mk=S.mk||['Ebel','Rewe','Edeka','Lidl','Aldi','Rossmann','Schreibwarenladen'];S.mf=S.mf||'';
 if(!S.sch){S.sch=[];S.wk.forEach(k=>{if(k.days&&k.days.length)S.sch.push({id:uid(),wid:k.id,t:'s',days:k.days,ev:1,start:ymd(new Date()),end:''});(k.dates||[]).forEach(d=>S.sch.push({id:uid(),wid:k.id,t:'o',date:d}));delete k.days;delete k.dates})}
 S.hh.forEach(x=>{x.t=x.t||'w';x.p=x.p||''});
 /* Start-Trainingsplan (einmalig): Mo Push, Di Pull, Do Beine, Fr Oberkörper, Sa Laufen */
@@ -128,17 +128,24 @@ const opts=(a,v)=>a.map((t,i)=>`<option value="${i}"${i==v?' selected':''}>${t}<
 /* Einkauf */
 const U=['Stk.','g','kg','ml','l','Pck.'],AL=()=>S.lists.find(l=>l.id==S.al)||S.lists[0];
 function rShop(){
- const A=AL(),L=A.items,D=L.filter(x=>x.d),tot=L.reduce((a,x)=>a+x.p,0),cart=D.reduce((a,x)=>a+x.p,0);
+ const A=AL(),L=A.items.filter(x=>!S.mf||(x.m||'')==S.mf),D=L.filter(x=>x.d),tot=L.reduce((a,x)=>a+x.p,0),cart=D.reduce((a,x)=>a+x.p,0);
  const cats=[...new Set(S.lists.flatMap(l=>l.items.map(x=>x.c)).filter(Boolean))],I=[...L].sort((a,b)=>a.d-b.d||(a.c||'~').localeCompare(b.c||'~'));
  $('#m').innerHTML=`<div class="chips">${S.lists.map(l=>`<button class="${l.id==A.id?'on':''}" onclick="S.al='${l.id}';R()">${esc(l.name)}</button>`).join('')}<button onclick="newList()">＋ Neue Liste</button></div>
+<div class="chips"><button class="${!S.mf?'on':''}" onclick="S.mf='';R()">Alle Märkte</button>${S.mk.map(m=>`<button class="${S.mf==m?'on':''}" onclick="S.mf='${esc(m)}';R()">${esc(m)} <small>${A.items.filter(x=>x.m==m).length||''}</small></button>`).join('')}<button onclick="mkts()">🏪 Märkte</button></div>
 <div class="sum"><div><small>Gesamt</small><b>${eur(tot)}</b></div><div><small>Im Wagen (${D.length}/${L.length})</small><b class="g">${eur(cart)}</b></div></div>
-<div class="card f"><input id="sn" placeholder="Artikel" enterkeyhint="done" onkeydown="if(event.key=='Enter')addShop()"><div class="row"><input id="sq" inputmode="decimal" placeholder="Menge"><select id="su">${U.map(u=>`<option${u==S.lu?' selected':''}>${u}</option>`).join('')}</select><input id="sp" inputmode="decimal" placeholder="Preis €"></div><input id="sc" placeholder="Kategorie (optional)" list="cl"><datalist id="cl">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist><button class="btn" onclick="addShop()">Hinzufügen</button></div>
-${L.length?`<div class="card list">${I.map(x=>`<div class="it${x.d?' dn':''}" onclick="tgShop('${x.id}')"><span class="ck"></span><div class="gr1"><div class="t">${esc(x.n)}</div><small>${x.q} ${x.u}${x.c?' – '+esc(x.c):''}</small></div><b>${x.p?eur(x.p):''}</b><button class="x" aria-label="Löschen" onclick="event.stopPropagation();delShop('${x.id}')">×</button></div>`).join('')}</div>`:'<p class="emp">Trag oben den ersten Artikel dieser Liste ein.</p>'}
+<button class="btn" onclick="pdfShop()">📄 Liste als PDF teilen</button>
+<div class="card f"><select id="sm"><option value="">Markt wählen (optional)</option>${S.mk.map(m=>`<option${m==(S.mf||S.lm)?' selected':''}>${esc(m)}</option>`).join('')}</select><input id="sn" placeholder="Artikel" enterkeyhint="done" onkeydown="if(event.key=='Enter')addShop()"><div class="row"><input id="sq" inputmode="decimal" placeholder="Menge"><select id="su">${U.map(u=>`<option${u==S.lu?' selected':''}>${u}</option>`).join('')}</select><input id="sp" inputmode="decimal" placeholder="Preis €"></div><input id="sc" placeholder="Kategorie (optional)" list="cl"><datalist id="cl">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist><button class="btn" onclick="addShop()">Hinzufügen</button></div>
+${L.length?`<div class="card list">${I.map(x=>`<div class="it${x.d?' dn':''}" onclick="tgShop('${x.id}')"><span class="ck"></span><div class="gr1"><div class="t">${esc(x.n)}</div><small>${x.q} ${x.u}${x.c?' – '+esc(x.c):''} · <u onclick="event.stopPropagation();setMk('${x.id}')">${x.m?esc(x.m):'Markt wählen'}</u></small></div><b>${x.p?eur(x.p):''}</b><button class="x" aria-label="Löschen" onclick="event.stopPropagation();delShop('${x.id}')">×</button></div>`).join('')}</div>`:'<p class="emp">Trag oben den ersten Artikel dieser Liste ein.</p>'}
 ${D.length?`<button class="btn sec" onclick="resetShop()">Alle Haken entfernen (Liste wiederverwenden)</button><button class="btn red" onclick="clrShop()">Abgehakte löschen</button>`:''}
 <button class="btn red" onclick="delList()">Liste „${esc(A.name)}“ löschen</button>`}
-function addShop(){const n=$('#sn').value.trim();if(!n)return $('#sn').focus();S.lu=$('#su').value;AL().items.push({id:uid(),n,q:num($('#sq').value)||1,u:S.lu,p:num($('#sp').value),c:$('#sc').value.trim(),d:0});R();$('#sn').focus()}
+function addShop(){const n=$('#sn').value.trim();if(!n)return $('#sn').focus();S.lu=$('#su').value;AL().items.push({id:uid(),n,q:num($('#sq').value)||1,u:S.lu,p:num($('#sp').value),c:$('#sc').value.trim(),m:$('#sm').value,d:0});S.lm=$('#sm').value;R();$('#sn').focus()}
 function tgShop(id){const x=AL().items.find(x=>x.id==id);x.d=x.d?0:1;R()}
 function delShop(id){const A=AL();A.items=A.items.filter(x=>x.id!=id);R()}
+function setMk(id){modal(`<h2>Markt wählen</h2><div class="f">${S.mk.map(m=>`<button class="btn sec" onclick="putMk('${id}','${esc(m)}')">${esc(m)}</button>`).join('')}<button class="btn sec" onclick="putMk('${id}','')">Kein Markt</button></div>`)}
+function putMk(id,m){AL().items.find(x=>x.id==id).m=m;closeM();R()}
+function mkts(){modal(`<h2>Märkte</h2><div class="f"><div class="card list">${S.mk.map((m,i)=>`<div class="it"><div class="gr1"><div class="t">${esc(m)}</div></div><button class="x" aria-label="Löschen" onclick="delMk(${i})">×</button></div>`).join('')}</div><input id="mn" placeholder="Neuer Markt"><button class="btn" onclick="addMk()">Hinzufügen</button><button class="btn sec" onclick="closeM()">Fertig</button></div>`)}
+function addMk(){const n=$('#mn').value.trim();if(!n)return $('#mn').focus();if(!S.mk.includes(n))S.mk.push(n);R();mkts()}
+function delMk(i){const m=S.mk[i];if(!confirm('Markt „'+m+'“ entfernen? Artikel behalten ihre Angabe nicht.'))return;S.mk.splice(i,1);S.lists.forEach(l=>l.items.forEach(x=>{if(x.m==m)x.m=''}));if(S.mf==m)S.mf='';R();mkts()}
 function clrShop(){const A=AL();A.items=A.items.filter(x=>!x.d);R();toast('Abgehakte Artikel gelöscht')}
 function resetShop(){AL().items.forEach(x=>x.d=0);R();toast('Liste ist bereit für den nächsten Einkauf')}
 function newList(){const n=prompt('Name der neuen Liste:','Wocheneinkauf');if(!n||!n.trim())return;const l={id:uid(),name:n.trim(),items:[]};S.lists.push(l);S.al=l.id;R()}
@@ -191,9 +198,10 @@ function saveSch(){const t=$('input[name=ct]:checked').value,c={id:uid(),wid:$('
 const PC=['#007aff','#ff9500','#34c759','#af52de','#ff2d55','#5ac8fa','#a2845e'];
 const pc=p=>p&&S.pp.includes(p)?PC[S.pp.indexOf(p)%PC.length]:'var(--mu)';
 function hf(i){S.hf=i<0?'':S.pp[i];R()}
-function rHH(){const td=wdx(new Date()),F=S.hh.filter(x=>!S.hf||ph(x)==S.hf),n=F.length,dn=F.filter(x=>S.hd[x.id]).length;
+function rHH(){const td=wdx(new Date()),F=HH().filter(x=>!S.hf||ph(x)==S.hf),TK=F.filter(x=>!(x.rot||x.base)),n=TK.length,dn=TK.filter(x=>S.hd[x.id]).length;
  $('#m').innerHTML=`<div class="chips"><button class="${!S.hf?'on':''}" onclick="hf(-1)">Alle</button>${S.pp.map((p,i)=>`<button class="${S.hf==p?'on':''}" onclick="hf(${i})"><i class="dot" style="background:${pc(p)}"></i>${esc(p)}</button>`).join('')}<button onclick="persons()">👥 Personen</button><button onclick="vorl()">📋 Aufgabenliste</button><button onclick="wplan()">⚖️ Wechselplan</button></div>
 ${S.pp.length?'':'<div class="card warn" onclick="persons()">Lege unter „Personen“ alle an, die mitmachen. Dann verteilt die App die Aufgaben automatisch und wechselt jede Woche. Tippe hier.</div>'}
+<div class="row" style="margin-bottom:16px"><button class="btn" style="margin:0" onclick="pdfPlan(0)">📄 PDF diese Woche</button><button class="btn sec" style="margin:0" onclick="pdfPlan(1)">Nächste Woche</button></div>
 <div class="card f"><select id="ha" onchange="haT()">${S.hv.map(t=>`<option>${esc(t)}</option>`).join('')}<option value="__n">Eigene Aufgabe …</option></select>
 <div class="f" id="hnw"${S.hv.length?' hidden':''}><input id="hn" placeholder="Name der neuen Aufgabe"><label class="tg"><input type="checkbox" id="hs" checked>Für später zur Auswahl speichern</label></div>
 <small>An welchen Tagen?</small><div class="days" id="hdys">${WD.map((d,i)=>`<label><input type="checkbox" value="${i}"${i==td?' checked':''}><span>${d}</span></label>`).join('')}</div>
@@ -201,8 +209,8 @@ ${S.pp.length?'':'<div class="card warn" onclick="persons()">Lege unter „Perso
 <select id="hp"><option value="">Niemand zugeteilt</option>${S.pp.map(p=>`<option${p==S.hf?' selected':''}>${esc(p)}</option>`).join('')}</select>
 <div class="days"><label><input type="radio" name="ht" value="w" checked><span>Wöchentlich</span></label><label><input type="radio" name="ht" value="o"><span>Einmalig</span></label></div><button class="btn" onclick="addHH()">Hinzufügen</button></div>
 ${n?`<div class="card"><small>Diese Woche erledigt: ${dn} von ${n}</small><div class="pg"><i style="width:${dn/n*100}%"></i></div></div>`:''}
-${WDL.map((d,i)=>{const T=F.filter(x=>x.day==i);return`<h3>${d}${i==td?' (heute)':''}</h3>`+(T.length?`<div class="card list">${T.map(x=>`<div class="it${S.hd[x.id]?' dn':''}" onclick="tgH('${x.id}')"><span class="ck"></span><div class="gr1"><div class="t">${esc(x.n)}</div><small>${ph(x)?`<i class="dot" style="background:${pc(ph(x))}"></i>${esc(ph(x))}${x.rot?' ↻':''}`:'Niemand zugeteilt'}${x.t=='o'?' – einmalig':''}</small></div><button class="x" aria-label="Löschen" onclick="event.stopPropagation();del('hh','${x.id}')">×</button></div>`).join('')}</div>`:'<div class="card"><small>Keine Aufgaben</small></div>')}).join('')}
-${S.hh.length?'<button class="btn sec" onclick="newWeek()">Neue Woche starten</button>':''}`}
+${WDL.map((d,i)=>{const T=F.filter(x=>x.day==i);return`<h3>${d}${i==td?' (heute)':''}</h3>`+(T.length?`<div class="card list">${T.map(x=>`<div class="it${!(x.rot||x.base)&&S.hd[x.id]?' dn':''}"${x.rot||x.base?'':` onclick="tgH('${x.id}')"`}>${x.rot||x.base?'':'<span class="ck"></span>'}<div class="gr1"><div class="t">${esc(x.n)}</div><small>${ph(x)?`<i class="dot" style="background:${pc(ph(x))}"></i>${esc(ph(x))}${x.rot?' ↻':''}${x.base?' – eigenes Zimmer':''}`:'Niemand zugeteilt'}${x.t=='o'?' – einmalig':''}</small></div><button class="x" aria-label="Löschen" onclick="event.stopPropagation();${x.base?`delEa('${x.base}')`:`del('hh','${x.id}')`}">×</button></div>`).join('')}</div>`:'<div class="card"><small>Keine Aufgaben</small></div>')}).join('')}
+${S.hh.some(x=>!x.rot)?'<button class="btn sec" onclick="newWeek()">Neue Woche starten</button>':''}`}
 function haT(){$('#hnw').hidden=$('#ha').value!='__n'}
 function hSet(a){$$('#hdys input').forEach(i=>i.checked=a.includes(+i.value))}
 function addHH(){let n=$('#ha').value;
@@ -220,23 +228,107 @@ function delP(i){const p=S.pp[i];S.pp.splice(i,1);S.hh.forEach(x=>{if(x.p==p)x.p
 
 /* Wechselplan: faire Verteilung, jede Woche andere Person */
 const mod=(a,n)=>((a%n)+n)%n,WK=()=>Math.round((mon(new Date())-mon(day('2026-12-07')))/6048e5);
-const RC={c:{days:[5],list:['Zimmer saugen','Erdgeschoss saugen','Ersten Stock saugen','Bad unten putzen','Bad oben putzen','Zimmer abstauben','Einkaufen gehen']},d:{days:[0,1,2,3,4,5,6],list:['Frühstück machen','Mittagessen machen','Abendessen machen','Mit Wanja spazieren gehen']}};
-const ph=x=>x.rot?(S.pp.length?S.pp[mod(x.idx+WK(),S.pp.length)]:''):x.p;
+const RC0=1,RC={c:{days:[5],list:['Erdgeschoss saugen','Ersten Stock saugen','Bad unten putzen','Bad oben putzen','Einkaufen gehen']},e:{days:[5],list:['Zimmer saugen','Zimmer abstauben']},d:{days:[0,1,2,3,4,5,6],list:['Abendessen kochen','Mit Wanja spazieren gehen','Wäsche aufhängen','Wäsche zusammenlegen','Wäsche waschen (1–2 Maschinen)']}};
+const HH=()=>S.hh.flatMap(x=>x.rot=='e'?(S.pp.length?S.pp.map((q,i)=>Object.assign({},x,{id:x.id+'|'+i,base:x.id,rot:undefined,p:q})):[Object.assign({},x,{id:x.id+'|x',base:x.id,rot:undefined,p:''})]):[x]);
+function delEa(b){if(confirm('Aufgabe für alle Personen entfernen?')){S.hh=S.hh.filter(y=>y.id!=b);reidx();R()}}
+const ph=x=>x.rot?(S.pp.length?S.pp[mod(x.idx+(x.rot=='d'?7*WK()+x.day:WK()),S.pp.length)]:''):x.p;
 const mkRot=(n,c,i)=>RC[c].days.map(d=>({id:uid(),n,day:d,p:'',t:'w',rot:c,idx:i}));
 const rotG=c=>[...new Map(S.hh.filter(x=>x.rot==c).map(x=>[x.n,x])).values()].sort((a,b)=>a.idx-b.idx);
-function wplan(){const n=S.pp.length,k=WK(),who=(x,o)=>n?S.pp[mod(x.idx+k+o,n)]:'–';
- const grp=(c,t)=>`<h3>${t}</h3>${rotG(c).length?`<div class="card list">${rotG(c).map(x=>`<div class="it"><div class="gr1">${esc(x.n)}<small>Diese Woche: ${esc(who(x,0))}<br>Nächste Woche: ${esc(who(x,1))}</small></div><button class="x" aria-label="Aus Wechselplan entfernen" onclick="delRot('${c}',${x.idx})">×</button></div>`).join('')}</div>`:'<div class="card"><small>Keine Aufgaben</small></div>'}`;
- modal(`<h2>Wechselplan</h2><div class="f"><small>${n?'Jede Woche übernimmt jede Person andere Aufgaben. Gerechnet wird mit den Personen aus „👥 Personen“.':'Lege zuerst unter „👥 Personen“ die Personen an.'}</small>${grp('c','Samstags')}${grp('d','Täglich (die ganze Woche)')}
-<input id="rn2" placeholder="Neue Aufgabe im Wechsel"><div class="days"><label><input type="radio" name="rc" value="c" checked><span>Samstags</span></label><label><input type="radio" name="rc" value="d"><span>Täglich</span></label></div><button class="btn" onclick="addRot()">Zum Wechselplan hinzufügen</button><button class="btn sec" onclick="closeM()">Fertig</button></div>`)}
-function reidx(){['c','d'].forEach(c=>rotG(c).forEach((x,i)=>S.hh.forEach(y=>{if(y.rot==c&&y.n==x.n)y.idx=i})))}
+function wplan(){const n=S.pp.length,k=WK(),who=(x,o)=>n?S.pp[mod(x.idx+(x.rot=='d'?7*k+wdx(new Date()):k)+o,n)]:'–';
+ const grp=(c,t)=>`<h3>${t}</h3>${rotG(c).length?`<div class="card list">${rotG(c).map(x=>`<div class="it"><div class="gr1">${esc(x.n)}<small>${c=='e'?'Jede Person für das eigene Zimmer':(x.rot=='d'?'Heute: '+esc(who(x,0))+'<br>Morgen: '+esc(who(x,1)):'Diese Woche: '+esc(who(x,0))+'<br>Nächste Woche: '+esc(who(x,1)))}</small></div><button class="x" aria-label="Aus Wechselplan entfernen" onclick="delRot('${c}',${x.idx})">×</button></div>`).join('')}</div>`:'<div class="card"><small>Keine Aufgaben</small></div>'}`;
+ modal(`<h2>Wechselplan</h2><div class="f"><small>${n?'Samstags wechseln die Aufgaben jede Woche, die täglichen Aufgaben jeden Tag. Gerechnet wird mit den Personen aus „👥 Personen“.':'Lege zuerst unter „👥 Personen“ die Personen an.'}</small>${grp('c','Samstags (im Wechsel)')}${grp('e','Samstags (jeder selbst)')}${grp('d','Täglich (jeden Tag wechselnd)')}
+<input id="rn2" placeholder="Neue Aufgabe im Wechsel"><div class="days"><label><input type="radio" name="rc" value="c" checked><span>Samstags</span></label><label><input type="radio" name="rc" value="e"><span>Jeder selbst</span></label><label><input type="radio" name="rc" value="d"><span>Täglich</span></label></div><button class="btn" onclick="addRot()">Zum Wechselplan hinzufügen</button><button class="btn sec" onclick="closeM()">Fertig</button></div>`)}
+function reidx(){['c','d','e'].forEach(c=>rotG(c).forEach((x,i)=>S.hh.forEach(y=>{if(y.rot==c&&y.n==x.n)y.idx=i})))}
 function delRot(c,i){const x=rotG(c).find(y=>y.idx==i);if(!x)return;S.hh=S.hh.filter(y=>!(y.rot==c&&y.n==x.n));reidx();R();wplan()}
 function addRot(){const n=$('#rn2').value.trim(),c=$('input[name=rc]:checked').value;if(!n)return $('#rn2').focus();if(rotG(c).some(x=>x.n==n))return toast('Diese Aufgabe gibt es schon.');S.hh.push(...mkRot(n,c,rotG(c).length));R();wplan()}
 function chkWeek(){const k=WK();if(S.hw===undefined){S.hw=k;save();return}
  if(S.hw!=k){S.hh=S.hh.filter(x=>!(x.t=='o'&&S.hd[x.id]));S.hd={};S.hw=k;save();if(tab==2)R();toast('Neue Woche: Aufgaben wurden neu verteilt')}}
-if(!S.seed3){S.seed3=1;const nm=[...RC.c.list,...RC.d.list];S.hh=S.hh.filter(x=>x.rot||!nm.includes(x.n));
- RC.c.list.forEach((n,i)=>S.hh.push(...mkRot(n,'c',i)));RC.d.list.forEach((n,i)=>S.hh.push(...mkRot(n,'d',i)));
+if(!S.seed3){S.seed3=1;S.seed4=1;const nm=[...RC.c.list,...RC.d.list,...RC.e.list];S.hh=S.hh.filter(x=>x.rot||!nm.includes(x.n));
+ ['c','d','e'].forEach(c=>RC[c].list.forEach((n,i)=>S.hh.push(...mkRot(n,c,i))));
  if(!S.hv.includes('Zimmer abstauben'))S.hv.push('Zimmer abstauben');S.hw=WK()}
+if(!S.seed4){S.seed4=1;S.hh=S.hh.filter(x=>!(x.rot=='c'&&RC.e.list.includes(x.n)));
+ RC.e.list.forEach((n,i)=>{if(!rotG('e').some(x=>x.n==n))S.hh.push(...mkRot(n,'e',i))});reidx()}
+if(!S.seed5){S.seed5=1;S.hh=S.hh.filter(x=>x.rot!='d');RC.d.list.forEach((n,i)=>S.hh.push(...mkRot(n,'d',i)));reidx();
+ S.hv=S.hv.filter(t=>!['Frühstück machen','Mittagessen machen','Abendessen machen'].includes(t));RC.d.list.forEach(t=>{if(!S.hv.includes(t))S.hv.push(t)})}
 document.addEventListener('visibilitychange',()=>document.hidden||chkWeek());
+
+/* PDF-Wochenplan zum Teilen (z. B. WhatsApp) */
+function mkPdf(J){const enc=new TextEncoder(),parts=[],offs=[];let off=0;
+ const push=v=>{const b=typeof v=='string'?enc.encode(v):v;parts.push(b);off+=b.length},obj=(n,b)=>{offs[n]=off;push(n+' 0 obj\n'+b+'\nendobj\n')},N=J.length;
+ push('%PDF-1.4\n');obj(1,'<</Type/Catalog/Pages 2 0 R>>');obj(2,'<</Type/Pages/Kids['+J.map((_,i)=>(3+3*i)+' 0 R').join(' ')+']/Count '+N+'>>');
+ J.forEach((j,i)=>{const pg=3+3*i,ct=4+3*i,im=5+3*i,c='q 595.28 0 0 841.89 0 0 cm /Im0 Do Q';
+  obj(pg,'<</Type/Page/Parent 2 0 R/MediaBox[0 0 595.28 841.89]/Resources<</XObject<</Im0 '+im+' 0 R>>>>/Contents '+ct+' 0 R>>');
+  obj(ct,'<</Length '+c.length+'>>\nstream\n'+c+'\nendstream');
+  offs[im]=off;push(im+' 0 obj\n<</Type/XObject/Subtype/Image/Width '+j.w+'/Height '+j.h+'/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length '+j.b.length+'>>\nstream\n');push(j.b);push('\nendstream\nendobj\n')});
+ const xo=off,T=3*N+3;let x='xref\n0 '+T+'\n0000000000 65535 f \n';for(let n=1;n<T;n++)x+=String(offs[n]).padStart(10,'0')+' 00000 n \n';
+ push(x+'trailer\n<</Size '+T+'/Root 1 0 R>>\nstartxref\n'+xo+'\n%%EOF');return new Blob(parts,{type:'application/pdf'})}
+function pdfPlan(off){if(!S.pp.length)return toast('Lege zuerst unter „Personen“ die Personen an.');
+ const n=S.pp.length,k=WK()+off,W=1240,H=1754,M=60,F='-apple-system,Helvetica,Arial,sans-serif',pages=[];let c,x,y;
+ const who=(t,d)=>S.pp[mod(t.idx+(t.rot=='d'?7*k+d:k),n)];
+ const dT=rotG('d'),cT=rotG('c'),eT=rotG('e'),oth=S.hh.filter(t=>!t.rot&&(t.t!='o'||off==0));
+ const m0=mon(new Date());m0.setDate(m0.getDate()+7*off);const m1=new Date(m0);m1.setDate(m1.getDate()+6);
+ const fd=(d,y)=>d.toLocaleDateString('de-DE',y?{day:'numeric',month:'numeric',year:'numeric'}:{day:'numeric',month:'numeric'});
+ const col=q=>{const v=pc(q);return v.startsWith('var')?'#8e8e93':v};
+ const np=()=>{c=document.createElement('canvas');c.width=W;c.height=H;x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);pages.push(c);y=M;x.textBaseline='alphabetic';x.textAlign='left'};
+ const wrap=(t,w)=>{const o=[];let l='';t.split(' ').forEach(wd=>{const z=l?l+' '+wd:wd;if(x.measureText(z).width>w&&l){o.push(l);l=wd}else l=z});if(l)o.push(l);return o};
+ const tint=(q,a)=>{x.globalAlpha=a;x.fillStyle=col(q);};
+ const rr=(a,b,w,h,r)=>{x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()};
+ const INK='#1c1c1e',MU='#8e8e93',DK='#26323f',sp=(t)=>t.toUpperCase().split('').join(String.fromCharCode(8202));
+ np();x.fillStyle=DK;x.fillRect(0,0,W,200);x.fillStyle='#fff';x.font='700 62px '+F;x.fillText('Unser Haushaltsplan',M,96);
+ x.fillStyle='#b8c2cc';x.font='400 32px '+F;x.fillText('Woche vom '+fd(m0)+' bis '+fd(m1,1),M,148);y=244;
+ const TW=150,cn=Math.max(dT.length,1),CW=(W-2*M-TW)/cn,fs=cn>6?17:cn>4?20:24,RH=88,G=8;
+ if(dT.length){
+  x.font='600 '+fs+'px '+F;const hl=dT.map(t=>wrap(t.n.toUpperCase(),CW-18)),hh=Math.max(...hl.map(l=>l.length))*(fs+8)+22;
+  x.fillStyle=MU;hl.forEach((l,i)=>l.forEach((t,j)=>x.fillText(t,M+TW+i*CW+10,y+fs+4+j*(fs+8))));y+=hh;
+  x.fillStyle=DK;x.fillRect(M,y,W-2*M,3);y+=14;
+  WDL.forEach((d,di)=>{const dd=new Date(m0);dd.setDate(dd.getDate()+di);
+   x.fillStyle=INK;x.font='700 32px '+F;x.fillText(d.slice(0,2),M+8,y+RH/2-2);x.fillStyle=MU;x.font='400 24px '+F;x.fillText(fd(dd),M+8,y+RH/2+28);
+   dT.forEach((t,i)=>{const q=who(t,di),X=M+TW+i*CW+G/2;x.globalAlpha=.22;x.fillStyle=col(q);rr(X,y+G/2,CW-G,RH-G,16);x.fill();x.globalAlpha=1;
+    x.fillStyle=col(q);rr(X+14,y+G/2+18,7,RH-G-36,3.5);x.fill();
+    x.fillStyle=INK;x.font='600 '+(cn>5?27:31)+'px '+F;let tx=q;while(x.measureText(tx).width>CW-60&&tx.length>2)tx=tx.slice(0,-1);x.fillText(tx,X+34,y+RH/2+11)});
+   y+=RH});
+  y+=24;x.font='500 26px '+F;let lx=M;S.pp.forEach(q=>{const w=x.measureText(q).width+56;if(lx+w>W-M){lx=M;y+=48}x.globalAlpha=.22;x.fillStyle=col(q);rr(lx,y,w,40,20);x.fill();x.globalAlpha=1;x.fillStyle=col(q);x.beginPath();x.arc(lx+20,y+20,7,0,7);x.fill();x.fillStyle=INK;x.fillText(q,lx+36,y+28);lx+=w+12});y+=82}
+ const box=(h,fn)=>{if(y+h>H-M-30)np();x.fillStyle='#f4f5f7';rr(M,y,W-2*M,h,26);x.fill();fn(y);y+=h+24};
+ if(cT.length||eT.length)box(104+cT.length*60+(eT.length?64:0),y0=>{x.fillStyle=MU;x.font='600 24px '+F;x.fillText(sp('Samstag'),M+34,y0+46);x.fillStyle=INK;x.font='700 40px '+F;x.fillText('Putztag',M+34,y0+92);let yy=y0+104;
+  cT.forEach(t=>{const q=S.pp[mod(t.idx+k,n)];x.fillStyle=INK;x.font='400 32px '+F;x.fillText(t.n,M+34,yy+40);x.font='600 28px '+F;const w=x.measureText(q).width+44;x.globalAlpha=.3;x.fillStyle=col(q);rr(W-M-34-w,yy+8,w,46,23);x.fill();x.globalAlpha=1;x.fillStyle=INK;x.textAlign='center';x.fillText(q,W-M-34-w/2,yy+40);x.textAlign='left';x.fillStyle='#e0e2e6';x.fillRect(M+34,yy+60,W-2*M-68,1.5);yy+=60});
+  if(eT.length){x.fillStyle=MU;x.font='400 28px '+F;x.fillText('Alle: '+eT.map(t=>t.n).join(' und ')+' im eigenen Zimmer',M+34,yy+44)}});
+ if(oth.length){const L=oth.map(t=>(t.t=='o'?'Einmalig, ':'')+WDL[t.day]+': '+t.n+' – '+(t.p||'niemand zugeteilt'));
+  box(96+L.length*46,y0=>{x.fillStyle=MU;x.font='600 24px '+F;x.fillText(sp('Zusätzlich'),M+34,y0+46);x.fillStyle=INK;x.font='400 30px '+F;L.forEach((l,i)=>x.fillText(l,M+34,y0+96+i*46))})}
+ pages.forEach((cv,i)=>{const g=cv.getContext('2d');g.fillStyle='#8e8e93';g.font='400 24px '+F;g.textAlign='left';g.fillText('Die Aufgaben wechseln regelmäßig. Erstellt am '+fd(new Date(),1),M,H-34)});
+ const J=pages.map(cv=>{const bin=atob(cv.toDataURL('image/jpeg',.9).split(',')[1]),b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);return{b,w:cv.width,h:cv.height}});
+ const blob=mkPdf(J),name='Haushaltsplan_'+ymd(m0)+'.pdf',f=new File([blob],name,{type:'application/pdf'});
+ if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:'Haushaltsplan'}).catch(e=>{if(e.name!='AbortError')dl(blob,name)});return}
+ dl(blob,name)}
+function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();toast('PDF gespeichert, jetzt in WhatsApp senden')}
+
+/* PDF-Einkaufsliste */
+function pdfShop(){const A=AL(),L=A.items.filter(x=>!S.mf||(x.m||'')==S.mf);if(!L.length)return toast('Die Liste ist noch leer.');
+ const W=1240,H=1754,M=90,F='-apple-system,Helvetica,Arial,sans-serif',pages=[],INK='#1c1c1e',MU='#8e8e93',LN='#d1d1d6',AC='#2c3e50';let c,x,y;
+ const groups={};L.forEach(i=>{const k=i.m||'Ohne Markt';(groups[k]=groups[k]||[]).push(i)});Object.values(groups).forEach(g=>g.sort((a,b)=>(a.c||'~').localeCompare(b.c||'~','de')));
+ const keys=Object.keys(groups).sort((a,b)=>{const f=k=>k=='Ohne Markt'?99:S.mk.indexOf(k);return f(a)-f(b)});
+ const tot=L.reduce((a,i)=>a+i.p,0),dt=new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+ const np=()=>{c=document.createElement('canvas');c.width=W;c.height=H;x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);pages.push(c);x.textBaseline='alphabetic';y=M;
+  if(pages.length==1){x.fillStyle=INK;x.font='700 64px '+F;x.fillText(A.name+(S.mf?' · '+S.mf:''),M,y+54);y+=84;x.fillStyle=MU;x.font='400 30px '+F;x.fillText(dt,M,y+14);y+=44;x.fillStyle=AC;x.fillRect(M,y,W-2*M,4);y+=40}
+  else{x.fillStyle=MU;x.font='400 28px '+F;x.fillText(A.name+' (Fortsetzung)',M,y+20);y+=30;x.fillStyle=AC;x.fillRect(M,y,W-2*M,4);y+=40}};
+ const fit=(t,w)=>{if(x.measureText(t).width<=w)return t;while(t.length>1&&x.measureText(t+'…').width>w)t=t.slice(0,-1);return t+'…'};
+ const RX=W-M,QX=RX-(L.some(i=>i.p)?190:0);
+ np();
+ keys.forEach(k=>{const it=groups[k];if(y+70+64>H-M-110){np()}
+  {const sub=groups[k].reduce((a,i)=>a+i.p,0);x.fillStyle=AC;x.fillRect(M,y,W-2*M,56);x.fillStyle='#fff';x.font='700 30px '+F;x.fillText(k,M+20,y+38);x.font='400 26px '+F;x.textAlign='right';x.fillText(groups[k].length+' Artikel'+(sub?'  ·  '+eur(sub):''),RX-20,y+37);x.textAlign='left';y+=76}
+  it.forEach((i,n)=>{if(y+64>H-M-110){np();x.fillStyle=AC;x.font='700 26px '+F;x.fillText(k+' (Fortsetzung)',M,y+26);y+=46}
+   x.strokeStyle=i.d?MU:INK;x.lineWidth=3;x.strokeRect(M+2,y+10,34,34);
+   if(i.d){x.beginPath();x.moveTo(M+10,y+28);x.lineTo(M+18,y+37);x.lineTo(M+30,y+18);x.stroke()}
+   x.fillStyle=i.d?MU:INK;x.font='400 36px '+F;const q=(i.q%1?String(i.q).replace('.',','):i.q)+' '+i.u;
+   x.textAlign='right';x.font='400 34px '+F;const qw=x.measureText(q).width;x.fillText(q,QX,y+40);if(i.p){x.fillText(eur(i.p),RX,y+40)}x.textAlign='left';
+   x.font='400 36px '+F;const t=fit(i.n,QX-qw-M-90);x.fillText(t,M+62,y+40);if(i.d){x.fillStyle=MU;x.fillRect(M+62,y+28,x.measureText(t).width,2)}
+   if(i.c){const tw=x.measureText(t).width;x.font='400 24px '+F;x.fillStyle=MU;const room=QX-qw-M-90-tw-24;if(room>80)x.fillText(fit(i.c,room),M+62+tw+20,y+40)}
+   y+=64;x.fillStyle=LN;x.fillRect(M,y-6,W-2*M,1.5)});y+=34});
+ if(tot){if(y+90>H-M+30)np();x.fillStyle=AC;x.fillRect(M,y,W-2*M,4);y+=62;x.fillStyle=INK;x.font='700 40px '+F;x.fillText('Gesamt',M,y);x.textAlign='right';x.fillText(eur(tot),RX,y);x.textAlign='left'}
+ pages.forEach((cv,i)=>{const g=cv.getContext('2d');g.fillStyle=MU;g.font='400 24px '+F;g.textAlign='left';g.fillText(L.length+' Artikel',M,H-M+20);g.textAlign='right';g.fillText('Seite '+(i+1)+' von '+pages.length,W-M,H-M+20)});
+ const J=pages.map(cv=>{const bin=atob(cv.toDataURL('image/jpeg',.9).split(',')[1]),b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);return{b,w:cv.width,h:cv.height}});
+ const blob=mkPdf(J),name=('Einkauf_'+A.name).replace(/[^A-Za-z0-9ÄÖÜäöüß _-]/g,'')+'_'+ymd(new Date())+'.pdf',f=new File([blob],name,{type:'application/pdf'});
+ if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:A.name}).catch(e=>{if(e.name!='AbortError')dl(blob,name)});return}
+ dl(blob,name)}
 
 /* Erinnerungen */
 const D3=71*36e5,st=x=>x.s||(x.ok?'sent':'err');
