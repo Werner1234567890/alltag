@@ -79,7 +79,7 @@ h2{margin:4px 0 14px;font-size:22px}
 <div id="mod" class="mod"><div class="sheet" id="sh"></div></div>
 <div id="toast"></div>
 <script>
-const VER=19;
+const VER=22;
 (async()=>{try{if(location.protocol=='file:')return;const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});if(!r.ok)return;const h=await r.text(),m=h.match(/const VER=(\d+);/);if(m&&+m[1]>VER&&!sessionStorage.getItem('upd'+m[1])){sessionStorage.setItem('upd'+m[1],1);location.replace(location.pathname+'?v='+m[1])}}catch(e){}})();
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],K='alltag-v1';
 let S=Object.assign({shop:[],wk:[],done:{},hh:[],hd:{},rem:[],topic:''},JSON.parse(localStorage.getItem(K)||'{}'));
@@ -209,8 +209,10 @@ function saveSch(){const t=$('input[name=ct]:checked').value,c={id:uid(),wid:$('
 const PC=['#007aff','#ff9500','#34c759','#af52de','#ff2d55','#5ac8fa','#a2845e'];
 const pc=p=>p&&S.pp.includes(p)?PC[S.pp.indexOf(p)%PC.length]:'var(--mu)';
 function hf(i){S.hf=i<0?'':S.pp[i];R()}
-function rHH(){const td=wdx(new Date()),F=HH().filter(x=>!S.hf||ph(x)==S.hf),TK=F,n=TK.length,dn=TK.filter(x=>S.hd[x.id]).length;
- $('#m').innerHTML=`<div class="chips"><button class="${!S.hf?'on':''}" onclick="hf(-1)">Alle</button>${S.pp.map((p,i)=>`<button class="${S.hf==p?'on':''}" onclick="hf(${i})"><i class="dot" style="background:${pc(p)}"></i>${esc(p)}</button>`).join('')}<button onclick="persons()">👥 Personen</button><button onclick="vorl()">📋 Aufgabenliste</button><button onclick="wplan()">⚖️ Wechselplan</button></div>
+const vis=x=>!S.pp.length||S.all?true:!!me()&&(!!x.any||!ph(x)||ph(x)==me());
+function rHH(){const td=wdx(new Date()),F=HH().filter(vis),TK=F,n=TK.length,dn=TK.filter(x=>S.hd[x.id]).length;
+ $('#m').innerHTML=`<div class="chips"><button class="${!S.all?'on':''}" onclick="S.all=0;R()">Meine Aufgaben</button><button class="${S.all?'on':''}" onclick="S.all=1;R()">Alle ansehen</button><button onclick="persons()">👥 Personen</button><button onclick="vorl()">📋 Aufgabenliste</button><button onclick="wplan()">⚖️ Wechselplan</button></div>
+${S.pp.length&&!S.all&&!me()?'<div class="card warn">Wähle im Feld darunter aus, wer du bist. Dann siehst du hier nur deine Aufgaben. Im PDF sieht jeder den kompletten Plan.</div>':''}
 ${S.pp.length?'':'<div class="card warn" onclick="persons()">Lege unter „Personen“ alle an, die mitmachen. Dann verteilt die App die Aufgaben automatisch und wechselt jede Woche. Tippe hier.</div>'}
 ${S.pp.length?`<div class="card f"><small>Wer bist du? Abhaken kannst du nur deine eigenen Aufgaben.</small><select onchange="S.me=this.value;save();R()"><option value="">Bitte wählen …</option>${S.pp.map(p=>`<option${p==me()?' selected':''}>${esc(p)}</option>`).join('')}</select></div>`:''}
 <div class="row" style="margin-bottom:16px"><button class="btn" style="margin:0" onclick="pdfPlan(0)">📄 PDF diese Woche</button><button class="btn sec" style="margin:0" onclick="pdfPlan(1)">Nächste Woche</button></div>
