@@ -80,7 +80,7 @@ h2{margin:4px 0 14px;font-size:22px}
 <div id="mod" class="mod"><div class="sheet" id="sh"></div></div>
 <div id="toast"></div>
 <script>
-const VER=26;
+const VER=27;
 (async()=>{try{if(location.protocol=='file:')return;const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});if(!r.ok)return;const h=await r.text(),m=h.match(/const VER=(\d+);/);if(m&&+m[1]>VER&&!sessionStorage.getItem('upd'+m[1])){sessionStorage.setItem('upd'+m[1],1);location.replace(location.pathname+'?v='+m[1])}}catch(e){}})();
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],K='alltag-v1';
 let S=Object.assign({shop:[],wk:[],done:{},hh:[],hd:{},rem:[],topic:''},JSON.parse(localStorage.getItem(K)||'{}'));
@@ -248,13 +248,22 @@ const mod=(a,n)=>((a%n)+n)%n,WK=()=>Math.round((mon(new Date())-mon(day('2026-12
 const RC0=1,RC={c:{days:[5],list:['Erdgeschoss saugen','Ersten Stock saugen','Bad unten putzen','Bad oben putzen','Einkaufen gehen']},e:{days:[5],list:['Zimmer saugen','Zimmer abstauben']},d:{days:[0,1,2,3,4,5,6],list:['Abendessen kochen','Mit Wanja spazieren gehen','Wäsche machen'],cnt:{'Wäsche machen':2}}};
 const HH=()=>S.hh.flatMap(x=>x.rot=='e'?(S.pp.length?S.pp.map((q,i)=>Object.assign({},x,{id:x.id+'|'+i,base:x.id,ea:1,rot:undefined,p:q})):[Object.assign({},x,{id:x.id+'|x',base:x.id,ea:1,rot:undefined,p:''})]):x.rot=='d'&&x.cnt>1&&S.pp.length?Array.from({length:x.cnt},(_,j)=>Object.assign({},x,{id:x.id+'|'+j,base:x.id,rot:undefined,p:S.pp[mod(x.idx+7*WK()+x.day+j,S.pp.length)]})):[x]);
 function delEa(b){if(confirm('Aufgabe für alle Personen entfernen?')){S.hh=S.hh.filter(y=>y.id!=b);reidx();R()}}
-const ph=x=>x.rot?(S.pp.length?S.pp[mod(x.idx+(x.rot=='d'?7*WK()+x.day:WK()),S.pp.length)]:''):x.p;
+const CKN='Abendessen kochen',NM={axel:'p',julia:'m'};
+const dnFill=()=>{const d=S.dn=S.dn||{p:'',m:'',k:['','','']},f=n=>S.pp.find(q=>q.toLowerCase()==n);
+ if(!d.p)d.p=f('axel')||'';if(!d.m)d.m=f('julia')||'';
+ [['mathis'],['joshi','yoshi'],['finn']].forEach((a,i)=>{if(!d.k[i])d.k[i]=a.map(f).find(Boolean)||''})};
+const ck=(x,w,d)=>{const c=S.dn;if(!c||x.n!=CKN||x.rot!='d')return null;const ok=q=>q&&S.pp.includes(q);
+ if(d==0||d==2)return ok(c.p)?c.p:null;if(d==1||d==3)return ok(c.m)?c.m:null;
+ if(!c.k.every(ok))return null;return c.k[mod(w+d-4,3)]};
+const ph=x=>x.rot?(ck(x,WK(),x.day)||(S.pp.length?S.pp[mod(x.idx+(x.rot=='d'?7*WK()+x.day:WK()),S.pp.length)]:'')):x.p;
 const mkRot=(n,c,i,k)=>RC[c].days.map(d=>({id:uid(),n,day:d,p:'',t:'w',rot:c,idx:i,cnt:k||(RC[c].cnt||{})[n]||1}));
 const rotG=c=>[...new Map(S.hh.filter(x=>x.rot==c).map(x=>[x.n,x])).values()].sort((a,b)=>a.idx-b.idx);
-function wplan(){const n=S.pp.length,k=WK(),who=(x,o)=>n?Array.from({length:x.cnt||1},(_,j)=>S.pp[mod(x.idx+(x.rot=='d'?7*k+wdx(new Date()):k)+o+j,n)]).join(' & '):'–';
+function wplan(){const n=S.pp.length,k=WK(),ckw=(x,o)=>{const dd=wdx(new Date())+o;return x.rot=='d'?ck(x,k+(dd>6?1:0),dd%7):null},who=(x,o)=>ckw(x,o)||(n?Array.from({length:x.cnt||1},(_,j)=>S.pp[mod(x.idx+(x.rot=='d'?7*k+wdx(new Date()):k)+o+j,n)]).join(' & '):'–');
  const grp=(c,t)=>`<h3>${t}</h3>${rotG(c).length?`<div class="card list">${rotG(c).map(x=>`<div class="it"><div class="gr1">${esc(x.n)}<small>${c=='e'?'Jede Person für das eigene Zimmer':(x.rot=='d'?'Heute: '+esc(who(x,0))+'<br>Morgen: '+esc(who(x,1)):'Diese Woche: '+esc(who(x,0))+'<br>Nächste Woche: '+esc(who(x,1)))}</small></div><button class="x" aria-label="Aus Wechselplan entfernen" onclick="delRot('${c}',${x.idx})">×</button></div>`).join('')}</div>`:'<div class="card"><small>Keine Aufgaben</small></div>'}`;
- modal(`<h2>Wechselplan</h2><div class="f"><small>${n?'Samstags wechseln die Aufgaben jede Woche, die täglichen Aufgaben jeden Tag. Gerechnet wird mit den Personen aus „👥 Personen“.':'Lege zuerst unter „👥 Personen“ die Personen an.'}</small>${grp('c','Samstags (im Wechsel)')}${grp('e','Samstags (jeder selbst)')}${grp('d','Täglich (jeden Tag wechselnd)')}
+ dnFill();const dn=S.dn,sel=(id,v)=>`<select id="${id}">${S.pp.map(q=>`<option${q==v?' selected':''}>${esc(q)}</option>`).join('')}</select>`;
+ modal(`<h2>Wechselplan</h2><div class="f"><div class="card f"><strong>🍳 Abendessen kochen: feste Tage</strong><small>Papa: Montag und Mittwoch<br>Mama: Dienstag und Donnerstag<br>Freitag bis Sonntag: im Wechsel (jede Woche verschoben)</small>${n?`<label><small>Papa</small></label>${sel('dnp',dn.p)}<label><small>Mama</small></label>${sel('dnm',dn.m)}<label><small>Wechsel Fr–So</small></label>${sel('dnk0',dn.k[0])}${sel('dnk1',dn.k[1])}${sel('dnk2',dn.k[2])}<button class="btn sec" onclick="dnSave()">Speichern</button>`:''}</div><small>${n?'Samstags wechseln die Aufgaben jede Woche, die täglichen Aufgaben jeden Tag. Gerechnet wird mit den Personen aus „👥 Personen“.':'Lege zuerst unter „👥 Personen“ die Personen an.'}</small>${grp('c','Samstags (im Wechsel)')}${grp('e','Samstags (jeder selbst)')}${grp('d','Täglich (jeden Tag wechselnd)')}
 <input id="rn2" placeholder="Neue Aufgabe im Wechsel"><div class="days"><label><input type="radio" name="rc" value="c" checked><span>Samstags</span></label><label><input type="radio" name="rc" value="e"><span>Jeder selbst</span></label><label><input type="radio" name="rc" value="d"><span>Täglich</span></label></div><select id="rp"><option value="1">1 Person pro Tag</option><option value="2">2 Personen pro Tag (nur „Täglich“)</option><option value="3">3 Personen pro Tag (nur „Täglich“)</option></select><button class="btn" onclick="addRot()">Zum Wechselplan hinzufügen</button><button class="btn sec" onclick="closeM()">Fertig</button></div>`)}
+function dnSave(){S.dn={p:$('#dnp').value,m:$('#dnm').value,k:[0,1,2].map(i=>$('#dnk'+i).value)};save();R();toast('Gespeichert');wplan()}
 function reidx(){['c','d','e'].forEach(c=>{let o=0;rotG(c).forEach(x=>{const k=x.cnt||1,nm=x.n;S.hh.forEach(y=>{if(y.rot==c&&y.n==nm)y.idx=o});o+=k})})}
 function delRot(c,i){const x=rotG(c).find(y=>y.idx==i);if(!x)return;S.hh=S.hh.filter(y=>!(y.rot==c&&y.n==x.n));reidx();R();wplan()}
 function addRot(){const n=$('#rn2').value.trim(),c=$('input[name=rc]:checked').value;if(!n)return $('#rn2').focus();if(rotG(c).some(x=>x.n==n))return toast('Diese Aufgabe gibt es schon.');S.hh.push(...mkRot(n,c,rotG(c).length,c=='d'?+$('#rp').value:1));reidx();R();wplan()}
@@ -283,7 +292,7 @@ function mkPdf(J){const enc=new TextEncoder(),parts=[],offs=[];let off=0;
  push(x+'trailer\n<</Size '+T+'/Root 1 0 R>>\nstartxref\n'+xo+'\n%%EOF');return new Blob(parts,{type:'application/pdf'})}
 function pdfPlan(off){if(!S.pp.length)return toast('Lege zuerst unter „Personen“ die Personen an.');
  const n=S.pp.length,k=WK()+off,W=1240,H=1754,M=60,F='-apple-system,Helvetica,Arial,sans-serif',pages=[];let c,x,y;
- const who=(t,d,j)=>S.pp[mod(t.idx+(t.rot=='d'?7*k+d:k)+(j||0),n)],whos=(t,d)=>Array.from({length:t.cnt||1},(_,j)=>who(t,d,j));
+ const who=(t,d,j)=>ck(t,k,d)||S.pp[mod(t.idx+(t.rot=='d'?7*k+d:k)+(j||0),n)],whos=(t,d)=>Array.from({length:t.cnt||1},(_,j)=>who(t,d,j));
  const dT=rotG('d'),cT=rotG('c'),eT=rotG('e'),oth=S.hh.filter(t=>!t.rot&&(t.t!='o'||off==0));
  const m0=mon(new Date());m0.setDate(m0.getDate()+7*off);const m1=new Date(m0);m1.setDate(m1.getDate()+6);
  const fd=(d,y)=>d.toLocaleDateString('de-DE',y?{day:'numeric',month:'numeric',year:'numeric'}:{day:'numeric',month:'numeric'});
@@ -402,7 +411,7 @@ const weekOf=d=>Math.round((mon(d)-mon(day('2026-12-07')))/6048e5),kg=v=>String(
 let mw=0;
 function menuM(){const m0=mon(new Date());m0.setDate(m0.getDate()+7*mw);const D=[...Array(7)].map((_,i)=>{const d=new Date(m0);d.setDate(d.getDate()+i);return d}),ct=S.hh.find(x=>x.rot=='d'&&x.n=='Abendessen kochen'&&x.day==0),n=S.pp.length;
  modal(`<h2>Wochenmenü</h2><div class="f"><div class="row"><button class="btn sec" onclick="mw--;menuM()">‹ Woche</button><button class="btn sec" onclick="mw++;menuM()">Woche ›</button></div><small>${D[0].toLocaleDateString('de-DE',{day:'numeric',month:'numeric'})} bis ${D[6].toLocaleDateString('de-DE',{day:'numeric',month:'numeric',year:'numeric'})}. Das Menü sehen alle in der Familie.</small>
-${D.map((d,i)=>{const ds=ymd(d),e=S.mn[ds]||{},cook=ct&&n?S.pp[mod(ct.idx+7*weekOf(d)+i,n)]:'';return`<div class="card f"><strong>${WDL[i]}, ${d.toLocaleDateString('de-DE',{day:'numeric',month:'numeric'})}${cook?' · kocht: '+esc(cook):''}</strong><input value="${esc(e.t||'')}" placeholder="Gericht" onchange="mnSet('${ds}','t',this.value)"><textarea rows="2" placeholder="Zutaten, mit Komma trennen. Z. B.: 500 g Nudeln, 3 Tomaten, Parmesan" onchange="mnSet('${ds}','z',this.value)">${esc(e.z||'')}</textarea><small id="pv-${ds}">${zPrev(e.z)}</small><button class="btn sec" onclick="mnAdd(['${ds}'])">Zutaten auf die Einkaufsliste</button></div>`}).join('')}
+${D.map((d,i)=>{const ds=ymd(d),e=S.mn[ds]||{},cook=ct&&n?(ck(ct,weekOf(d),i)||S.pp[mod(ct.idx+7*weekOf(d)+i,n)]):'';return`<div class="card f"><strong>${WDL[i]}, ${d.toLocaleDateString('de-DE',{day:'numeric',month:'numeric'})}${cook?' · kocht: '+esc(cook):''}</strong><input value="${esc(e.t||'')}" placeholder="Gericht" onchange="mnSet('${ds}','t',this.value)"><textarea rows="2" placeholder="Zutaten, mit Komma trennen. Z. B.: 500 g Nudeln, 3 Tomaten, Parmesan" onchange="mnSet('${ds}','z',this.value)">${esc(e.z||'')}</textarea><small id="pv-${ds}">${zPrev(e.z)}</small><button class="btn sec" onclick="mnAdd(['${ds}'])">Zutaten auf die Einkaufsliste</button></div>`}).join('')}
 <button class="btn" onclick="mnAdd(${JSON.stringify(D.map(ymd)).replace(/"/g,"'")})">Alle Zutaten der Woche auf die Liste</button><button class="btn sec" onclick="closeM();R()">Fertig</button></div>`)}
 const unitOf=u=>{u=(u||'').toLowerCase().replace('.','');return{kg:'kg',g:'g',ml:'ml',l:'l',liter:'l',stk:'Stk.','stück':'Stk.',pck:'Pck.',packung:'Pck.',pkg:'Pck.'}[u]||'Stk.'};
 const UR='(kg|g|ml|liter|l|stk\\.?|stück|pck\\.?|packung|pkg)?';
@@ -483,7 +492,7 @@ function calGo(t){const e=toEv(window.__ce.src,window.__ce.id);if(!e)return;clos
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([icsOf(e)],{type:'text/calendar'}));a.download='termin.ics';document.body.append(a);a.click();a.remove();toast('Tippe im Kalender-Fenster auf „Hinzufügen“')}
 
 /* Familien-Sync (Firebase Firestore, REST) */
-const SH=['lists','mk','pp','hh','hd','hv','hw','remS','ft','fe','mn','hs'],shSnap=()=>JSON.stringify(SH.map(k=>S[k])),syn=()=>S.sy&&S.sy.on?S.sy:null;
+const SH=['lists','mk','pp','hh','hd','hv','hw','remS','ft','fe','mn','hs','dn'],shSnap=()=>JSON.stringify(SH.map(k=>S[k])),syn=()=>S.sy&&S.sy.on?S.sy:null;
 let _last=shSnap(),_pt,_busy=0;
 const fsU=c=>`https://firestore.googleapis.com/v1/projects/${encodeURIComponent(c.p)}/databases/(default)/documents/families/${encodeURIComponent(c.c)}`;
 const syMsg=(ok,t)=>{if(S.sy){S.sy.st=ok?'✅ Verbunden, zuletzt '+new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}):'⚠️ '+t;localStorage.setItem(K,JSON.stringify(S))}};
@@ -512,7 +521,7 @@ async function testN(){setTopic();if(await ntfy('Test ✅','Die Verbindung zu de
 
 /* App-Icon */
 (()=>{const c=document.createElement('canvas');c.width=c.height=180;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,180,180);g.addColorStop(0,'#0a84ff');g.addColorStop(1,'#5e5ce6');x.fillStyle=g;x.fillRect(0,0,180,180);x.font='100px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('📋',90,100);$('link[rel=apple-touch-icon]').href=c.toDataURL()})();
-go(tab);sync();syPull();chkWeek();if(S._new){delete S._new;save();toast('Trainingsplan eingeplant, siehe Tab „Training“')}
+dnFill();go(tab);sync();syPull();chkWeek();if(S._new){delete S._new;save();toast('Trainingsplan eingeplant, siehe Tab „Training“')}
 </script>
 </body>
 </html>
