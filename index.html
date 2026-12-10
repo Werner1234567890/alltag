@@ -79,7 +79,7 @@ h2{margin:4px 0 14px;font-size:22px}
 <div id="mod" class="mod"><div class="sheet" id="sh"></div></div>
 <div id="toast"></div>
 <script>
-const VER=6;
+const VER=10;
 (async()=>{try{if(location.protocol=='file:')return;const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});if(!r.ok)return;const h=await r.text(),m=h.match(/const VER=(\d+);/);if(m&&+m[1]>VER&&!sessionStorage.getItem('upd'+m[1])){sessionStorage.setItem('upd'+m[1],1);location.replace(location.pathname+'?v='+m[1])}}catch(e){}})();
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],K='alltag-v1';
 let S=Object.assign({shop:[],wk:[],done:{},hh:[],hd:{},rem:[],topic:''},JSON.parse(localStorage.getItem(K)||'{}'));
@@ -106,9 +106,22 @@ function del(k,id){S[k]=S[k].filter(x=>x.id!=id);R()}
 
 /* Daten-Migration */
 S.lists=S.lists||[{id:uid(),name:'Einkaufsliste',items:(S.shop||[]).map(x=>({...x,u:'Stk.',p:x.q*x.p}))}];delete S.shop;
-S.al=S.al||S.lists[0].id;S.pp=S.pp||[];S.hf=S.hf||'';
+S.al=S.al||S.lists[0].id;S.hv=S.hv||['Zimmer saugen','Erdgeschoss saugen','Ersten Stock saugen','Bad unten putzen','Bad oben putzen','Mit Wanja spazieren gehen','Frühstück machen','Mittagessen machen','Abendessen machen','Einkaufen gehen'];S.pp=S.pp||[];S.hf=S.hf||'';
 if(!S.sch){S.sch=[];S.wk.forEach(k=>{if(k.days&&k.days.length)S.sch.push({id:uid(),wid:k.id,t:'s',days:k.days,ev:1,start:ymd(new Date()),end:''});(k.dates||[]).forEach(d=>S.sch.push({id:uid(),wid:k.id,t:'o',date:d}));delete k.days;delete k.dates})}
 S.hh.forEach(x=>{x.t=x.t||'w';x.p=x.p||''});
+/* Start-Trainingsplan (einmalig): Mo Push, Di Pull, Do Beine, Fr Oberkörper, Sa Laufen */
+if(!S.seed2){S.seed2=1;
+ if(S.seed1){['Push + Beine','Pull + Beine'].forEach(nm=>{const k=S.wk.find(x=>x.name==nm);if(!k)return;S.sch=S.sch.filter(c=>c.wid!=k.id);if(k.ex.length==7&&k.ex.every(e=>!e.w))S.wk=S.wk.filter(x=>x!==k)});
+  const l=S.wk.find(x=>x.name=='Laufen');if(l)S.sch=S.sch.filter(c=>c.wid!=l.id)}
+ const P=(name,ex)=>{let k=S.wk.find(x=>x.name==name);if(!k){k={id:uid(),name,ex:ex.map(a=>({id:uid(),n:a[0],s:a[1],r:a[2],w:''}))};S.wk.push(k)}return k.id};
+ const T=[
+  [P('Push',[['Bankdrücken','4','6–8'],['Schrägbankdrücken Kurzhanteln','3','8–10'],['Schulterdrücken Kurzhanteln','3','8–10'],['Seitheben','3','12–15'],['Trizepsdrücken am Kabel','3','10–12'],['Trizeps Überkopf am Kabel','3','10–12']]),0],
+  [P('Pull',[['Latziehen','4','8–10'],['Rudern am Kabel oder mit Langhantel','4','8–10'],['Kurzhantelrudern einarmig','3','10'],['Face Pulls','3','12–15'],['Bizeps-Curls','3','10–12'],['Hammer-Curls','3','10–12']]),1],
+  [P('Beine',[['Kniebeugen','4','6–8'],['Rumänisches Kreuzheben','3','8'],['Beinpresse','3','10–12'],['Ausfallschritte (pro Bein)','3','10'],['Beinbeuger liegend','3','10–12'],['Wadenheben','4','12–15'],['Plank','3','30–45 Sek']]),3],
+  [P('Oberkörper (Push & Pull)',[['Schulterdrücken','3','8–10'],['Latziehen eng','3','8–10'],['Schrägbankdrücken','3','10'],['Rudern sitzend','3','10'],['Face Pulls','3','12–15'],['Bizeps-Curls','2','12'],['Trizepsdrücken am Kabel','2','12']]),4],
+  [P('Laufen',[['Aufwärmen: zügig gehen','','5 Min'],['Lockerer Dauerlauf (Gesprächstempo)','','30–40 Min'],['Auslaufen und Dehnen','','5–10 Min']]),5]];
+ T.forEach(([wid,d])=>S.sch.push({id:uid(),wid,t:'s',days:[d],ev:1,start:'2026-12-10',end:''}));
+ S._new=1}
 const sd=s=>day(s).toLocaleDateString('de-DE',{day:'numeric',month:'numeric',year:'2-digit'});
 const opts=(a,v)=>a.map((t,i)=>`<option value="${i}"${i==v?' selected':''}>${t}</option>`).join('');
 
@@ -145,7 +158,7 @@ function rTrain(){
  const W=wkFor(sel);
  $('#m').innerHTML=`<div class="card"><div class="mh"><button onclick="mv(-1)" aria-label="Vorheriger Monat">‹</button><strong>${cm.toLocaleDateString('de-DE',{month:'long',year:'numeric'})}</strong><button onclick="mv(1)" aria-label="Nächster Monat">›</button></div><div class="cal">${c}</div></div>
 <h3>${day(sel).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})}</h3>
-${W.length?W.map(k=>`<div class="card list"><div class="it"><strong class="gr1">${esc(k.name)}</strong></div>${k.ex.map(e=>{const key=sel+'|'+k.id+'|'+e.id;return`<div class="it${S.done[key]?' dn':''}" onclick="tgEx('${key}')"><span class="ck"></span><div class="gr1"><div class="t">${esc(e.n)}</div><small>${esc(e.s)} Sätze × ${esc(e.r)} Wdh.${e.w?', '+esc(e.w)+' kg':''}</small></div></div>`}).join('')}</div>`).join(''):'<p class="emp">Kein Training geplant.</p>'}
+${W.length?W.map(k=>`<div class="card list"><div class="it"><strong class="gr1">${esc(k.name)}</strong></div>${k.ex.map(e=>{const key=sel+'|'+k.id+'|'+e.id;return`<div class="it${S.done[key]?' dn':''}" onclick="tgEx('${key}')"><span class="ck"></span><div class="gr1"><div class="t">${esc(e.n)}</div><small>${e.s?esc(e.s)+' Sätze × ':''}${esc(e.r)}${/^\d+([–-]\d+)?$/.test(e.r)?' Wdh.':''}${e.w?', '+esc(e.w)+' kg':''}</small></div></div>`}).join('')}</div>`).join(''):'<p class="emp">Kein Training geplant.</p>'}
 <button class="btn" onclick="addSch()">Training einplanen</button>
 <h3>Termine</h3>${S.sch.length?`<div class="card list">${S.sch.map(c=>`<div class="it"><div class="gr1">${esc((S.wk.find(k=>k.id==c.wid)||{}).name)}<small>${schTxt(c)}</small></div><button class="x" aria-label="Termin löschen" onclick="if(confirm('Termin löschen?')){S.sch=S.sch.filter(x=>x.id!='${c.id}');R()}">×</button></div>`).join('')}</div>`:'<p class="emp">Noch keine Termine.</p>'}
 <h3>Trainingspläne</h3>${S.wk.length?`<div class="card list">${S.wk.map(k=>`<div class="it"><div class="gr1">${esc(k.name)}<small>${k.ex.length} Übungen</small></div><button class="x" aria-label="Bearbeiten" onclick="editWk('${k.id}')">✎</button><button class="x" aria-label="Löschen" onclick="if(confirm('Plan und seine Termine löschen?')){S.sch=S.sch.filter(c=>c.wid!='${k.id}');del('wk','${k.id}')}">×</button></div>`).join('')}</div>`:''}
@@ -154,11 +167,11 @@ function tgEx(k){S.done[k]?delete S.done[k]:S.done[k]=1;R()}
 function editWk(id){const k=S.wk.find(x=>x.id==id)||{name:'',ex:[]};
  modal(`<h2>${id?'Plan bearbeiten':'Neuer Trainingsplan'}</h2><div class="f"><input id="wn" placeholder="Name, z. B. Oberkörper" value="${esc(k.name)}">
 <small>Übungen – eine pro Zeile: Name; Sätze; Wdh.; Gewicht</small>
-<textarea id="we" rows="7" placeholder="Bankdrücken; 3; 10; 60&#10;Klimmzüge; 3; 8">${esc(k.ex.map(e=>[e.n,e.s,e.r,e.w].filter(v=>v!=='').join('; ')).join('\n'))}</textarea>
+<textarea id="we" rows="7" placeholder="Bankdrücken; 3; 10; 60&#10;Klimmzüge; 3; 8">${esc(k.ex.map(e=>{const a=[e.n,e.s,e.r,e.w];while(a.length>1&&a[a.length-1]==='')a.pop();return a.join('; ')}).join('\n'))}</textarea>
 <button class="btn" onclick="saveWk('${id||''}')">Speichern</button><button class="btn sec" onclick="closeM()">Abbrechen</button></div>`)}
 function saveWk(id){const n=$('#wn').value.trim();if(!n)return toast('Gib dem Plan einen Namen.');
  const old=(S.wk.find(x=>x.id==id)||{ex:[]}).ex;
- const ex=$('#we').value.split('\n').map(l=>l.split(';').map(s=>s.trim())).filter(a=>a[0]).map(a=>({id:(old.find(e=>e.n==a[0])||{}).id||uid(),n:a[0],s:a[1]||'3',r:a[2]||'10',w:a[3]||''}));
+ const ex=$('#we').value.split('\n').map(l=>l.split(';').map(s=>s.trim())).filter(a=>a[0]).map(a=>({id:(old.find(e=>e.n==a[0])||{}).id||uid(),n:a[0],s:a[1]===undefined?'3':a[1],r:a[2]||'10',w:a[3]||''}));
  const o={id:id||uid(),name:n,ex};if(id)S.wk[S.wk.findIndex(x=>x.id==id)]=o;else S.wk.push(o);closeM();R();toast('Trainingsplan gespeichert')}
 function addSch(){if(!S.wk.length)return toast('Lege zuerst einen Trainingsplan an.');
  modal(`<h2>Training einplanen</h2><div class="f"><select id="cw">${S.wk.map(k=>`<option value="${k.id}">${esc(k.name)}</option>`).join('')}</select>
@@ -178,19 +191,52 @@ function saveSch(){const t=$('input[name=ct]:checked').value,c={id:uid(),wid:$('
 const PC=['#007aff','#ff9500','#34c759','#af52de','#ff2d55','#5ac8fa','#a2845e'];
 const pc=p=>p&&S.pp.includes(p)?PC[S.pp.indexOf(p)%PC.length]:'var(--mu)';
 function hf(i){S.hf=i<0?'':S.pp[i];R()}
-function rHH(){const td=wdx(new Date()),F=S.hh.filter(x=>!S.hf||x.p==S.hf),n=F.length,dn=F.filter(x=>S.hd[x.id]).length;
- $('#m').innerHTML=`<div class="chips"><button class="${!S.hf?'on':''}" onclick="hf(-1)">Alle</button>${S.pp.map((p,i)=>`<button class="${S.hf==p?'on':''}" onclick="hf(${i})"><i class="dot" style="background:${pc(p)}"></i>${esc(p)}</button>`).join('')}<button onclick="persons()">👥 Personen</button></div>
-<div class="card f"><input id="hn" placeholder="Aufgabe, z. B. Bad putzen"><div class="row"><select id="hdy">${opts(WDL,td)}</select><select id="hp"><option value="">Niemand</option>${S.pp.map(p=>`<option${p==S.hf?' selected':''}>${esc(p)}</option>`).join('')}</select></div>
+function rHH(){const td=wdx(new Date()),F=S.hh.filter(x=>!S.hf||ph(x)==S.hf),n=F.length,dn=F.filter(x=>S.hd[x.id]).length;
+ $('#m').innerHTML=`<div class="chips"><button class="${!S.hf?'on':''}" onclick="hf(-1)">Alle</button>${S.pp.map((p,i)=>`<button class="${S.hf==p?'on':''}" onclick="hf(${i})"><i class="dot" style="background:${pc(p)}"></i>${esc(p)}</button>`).join('')}<button onclick="persons()">👥 Personen</button><button onclick="vorl()">📋 Aufgabenliste</button><button onclick="wplan()">⚖️ Wechselplan</button></div>
+${S.pp.length?'':'<div class="card warn" onclick="persons()">Lege unter „Personen“ alle an, die mitmachen. Dann verteilt die App die Aufgaben automatisch und wechselt jede Woche. Tippe hier.</div>'}
+<div class="card f"><select id="ha" onchange="haT()">${S.hv.map(t=>`<option>${esc(t)}</option>`).join('')}<option value="__n">Eigene Aufgabe …</option></select>
+<div class="f" id="hnw"${S.hv.length?' hidden':''}><input id="hn" placeholder="Name der neuen Aufgabe"><label class="tg"><input type="checkbox" id="hs" checked>Für später zur Auswahl speichern</label></div>
+<small>An welchen Tagen?</small><div class="days" id="hdys">${WD.map((d,i)=>`<label><input type="checkbox" value="${i}"${i==td?' checked':''}><span>${d}</span></label>`).join('')}</div>
+<div class="row"><button class="chip" onclick="hSet([0,1,2,3,4,5,6])">Jeden Tag</button><button class="chip" onclick="hSet([0,1,2,3,4])">Mo–Fr</button><button class="chip" onclick="hSet([5,6])">Wochenende</button></div>
+<select id="hp"><option value="">Niemand zugeteilt</option>${S.pp.map(p=>`<option${p==S.hf?' selected':''}>${esc(p)}</option>`).join('')}</select>
 <div class="days"><label><input type="radio" name="ht" value="w" checked><span>Wöchentlich</span></label><label><input type="radio" name="ht" value="o"><span>Einmalig</span></label></div><button class="btn" onclick="addHH()">Hinzufügen</button></div>
 ${n?`<div class="card"><small>Diese Woche erledigt: ${dn} von ${n}</small><div class="pg"><i style="width:${dn/n*100}%"></i></div></div>`:''}
-${WDL.map((d,i)=>{const T=F.filter(x=>x.day==i);return`<h3>${d}${i==td?' (heute)':''}</h3>`+(T.length?`<div class="card list">${T.map(x=>`<div class="it${S.hd[x.id]?' dn':''}" onclick="tgH('${x.id}')"><span class="ck"></span><div class="gr1"><div class="t">${esc(x.n)}</div><small>${x.p?`<i class="dot" style="background:${pc(x.p)}"></i>${esc(x.p)}`:'Niemand zugeteilt'}${x.t=='o'?' – einmalig':''}</small></div><button class="x" aria-label="Löschen" onclick="event.stopPropagation();del('hh','${x.id}')">×</button></div>`).join('')}</div>`:'<div class="card"><small>Keine Aufgaben</small></div>')}).join('')}
+${WDL.map((d,i)=>{const T=F.filter(x=>x.day==i);return`<h3>${d}${i==td?' (heute)':''}</h3>`+(T.length?`<div class="card list">${T.map(x=>`<div class="it${S.hd[x.id]?' dn':''}" onclick="tgH('${x.id}')"><span class="ck"></span><div class="gr1"><div class="t">${esc(x.n)}</div><small>${ph(x)?`<i class="dot" style="background:${pc(ph(x))}"></i>${esc(ph(x))}${x.rot?' ↻':''}`:'Niemand zugeteilt'}${x.t=='o'?' – einmalig':''}</small></div><button class="x" aria-label="Löschen" onclick="event.stopPropagation();del('hh','${x.id}')">×</button></div>`).join('')}</div>`:'<div class="card"><small>Keine Aufgaben</small></div>')}).join('')}
 ${S.hh.length?'<button class="btn sec" onclick="newWeek()">Neue Woche starten</button>':''}`}
-function addHH(){const n=$('#hn').value.trim();if(!n)return $('#hn').focus();S.hh.push({id:uid(),n,day:+$('#hdy').value,p:$('#hp').value,t:$('input[name=ht]:checked').value});R()}
+function haT(){$('#hnw').hidden=$('#ha').value!='__n'}
+function hSet(a){$$('#hdys input').forEach(i=>i.checked=a.includes(+i.value))}
+function addHH(){let n=$('#ha').value;
+ if(n=='__n'){n=$('#hn').value.trim();if(!n)return $('#hn').focus();if($('#hs').checked&&!S.hv.includes(n))S.hv.push(n)}
+ const D=$$('#hdys input:checked').map(i=>+i.value);if(!D.length)return toast('Wähle mindestens einen Tag.');
+ const p=$('#hp').value,t=$('input[name=ht]:checked').value;D.forEach(d=>S.hh.push({id:uid(),n,day:d,p,t}));R();toast(D.length>1?'Aufgabe für '+D.length+' Tage eingetragen':'Aufgabe eingetragen')}
+function vorl(){modal(`<h2>Aufgabenliste</h2><div class="f"><small>Diese Aufgaben stehen beim Hinzufügen zur Auswahl.</small>${S.hv.length?`<div class="card list">${S.hv.map((t,i)=>`<div class="it"><div class="gr1">${esc(t)}</div><button class="x" aria-label="Entfernen" onclick="delV(${i})">×</button></div>`).join('')}</div>`:''}<input id="vn" placeholder="Neue Aufgabe"><button class="btn" onclick="addV()">Zur Liste hinzufügen</button><button class="btn sec" onclick="closeM()">Fertig</button></div>`)}
+function addV(){const n=$('#vn').value.trim();if(n&&!S.hv.includes(n))S.hv.push(n);R();vorl()}
+function delV(i){S.hv.splice(i,1);R();vorl()}
 function tgH(id){S.hd[id]?delete S.hd[id]:S.hd[id]=1;R()}
-function newWeek(){if(confirm('Neue Woche starten? Alle Häkchen werden zurückgesetzt, erledigte einmalige Aufgaben entfernt.')){S.hh=S.hh.filter(x=>!(x.t=='o'&&S.hd[x.id]));S.hd={};R();toast('Neue Woche gestartet')}}
+function newWeek(){if(confirm('Neue Woche starten? Alle Häkchen werden zurückgesetzt, erledigte einmalige Aufgaben entfernt.')){S.hh=S.hh.filter(x=>!(x.t=='o'&&S.hd[x.id]));S.hd={};S.hw=WK();R();toast('Neue Woche gestartet')}}
 function persons(){modal(`<h2>Personen</h2><div class="f">${S.pp.length?`<div class="card list">${S.pp.map((p,i)=>`<div class="it"><i class="dot" style="background:${pc(p)}"></i><div class="gr1">${esc(p)}</div><button class="x" aria-label="Entfernen" onclick="delP(${i})">×</button></div>`).join('')}</div>`:''}<input id="pn" placeholder="Name"><button class="btn" onclick="addP()">Person hinzufügen</button><button class="btn sec" onclick="closeM()">Fertig</button></div>`)}
 function addP(){const n=$('#pn').value.trim();if(n&&!S.pp.includes(n))S.pp.push(n);R();persons()}
 function delP(i){const p=S.pp[i];S.pp.splice(i,1);S.hh.forEach(x=>{if(x.p==p)x.p=''});if(S.hf==p)S.hf='';R();persons()}
+
+/* Wechselplan: faire Verteilung, jede Woche andere Person */
+const mod=(a,n)=>((a%n)+n)%n,WK=()=>Math.round((mon(new Date())-mon(day('2026-12-07')))/6048e5);
+const RC={c:{days:[5],list:['Zimmer saugen','Erdgeschoss saugen','Ersten Stock saugen','Bad unten putzen','Bad oben putzen','Zimmer abstauben','Einkaufen gehen']},d:{days:[0,1,2,3,4,5,6],list:['Frühstück machen','Mittagessen machen','Abendessen machen','Mit Wanja spazieren gehen']}};
+const ph=x=>x.rot?(S.pp.length?S.pp[mod(x.idx+WK(),S.pp.length)]:''):x.p;
+const mkRot=(n,c,i)=>RC[c].days.map(d=>({id:uid(),n,day:d,p:'',t:'w',rot:c,idx:i}));
+const rotG=c=>[...new Map(S.hh.filter(x=>x.rot==c).map(x=>[x.n,x])).values()].sort((a,b)=>a.idx-b.idx);
+function wplan(){const n=S.pp.length,k=WK(),who=(x,o)=>n?S.pp[mod(x.idx+k+o,n)]:'–';
+ const grp=(c,t)=>`<h3>${t}</h3>${rotG(c).length?`<div class="card list">${rotG(c).map(x=>`<div class="it"><div class="gr1">${esc(x.n)}<small>Diese Woche: ${esc(who(x,0))}<br>Nächste Woche: ${esc(who(x,1))}</small></div><button class="x" aria-label="Aus Wechselplan entfernen" onclick="delRot('${c}',${x.idx})">×</button></div>`).join('')}</div>`:'<div class="card"><small>Keine Aufgaben</small></div>'}`;
+ modal(`<h2>Wechselplan</h2><div class="f"><small>${n?'Jede Woche übernimmt jede Person andere Aufgaben. Gerechnet wird mit den Personen aus „👥 Personen“.':'Lege zuerst unter „👥 Personen“ die Personen an.'}</small>${grp('c','Samstags')}${grp('d','Täglich (die ganze Woche)')}
+<input id="rn2" placeholder="Neue Aufgabe im Wechsel"><div class="days"><label><input type="radio" name="rc" value="c" checked><span>Samstags</span></label><label><input type="radio" name="rc" value="d"><span>Täglich</span></label></div><button class="btn" onclick="addRot()">Zum Wechselplan hinzufügen</button><button class="btn sec" onclick="closeM()">Fertig</button></div>`)}
+function reidx(){['c','d'].forEach(c=>rotG(c).forEach((x,i)=>S.hh.forEach(y=>{if(y.rot==c&&y.n==x.n)y.idx=i})))}
+function delRot(c,i){const x=rotG(c).find(y=>y.idx==i);if(!x)return;S.hh=S.hh.filter(y=>!(y.rot==c&&y.n==x.n));reidx();R();wplan()}
+function addRot(){const n=$('#rn2').value.trim(),c=$('input[name=rc]:checked').value;if(!n)return $('#rn2').focus();if(rotG(c).some(x=>x.n==n))return toast('Diese Aufgabe gibt es schon.');S.hh.push(...mkRot(n,c,rotG(c).length));R();wplan()}
+function chkWeek(){const k=WK();if(S.hw===undefined){S.hw=k;save();return}
+ if(S.hw!=k){S.hh=S.hh.filter(x=>!(x.t=='o'&&S.hd[x.id]));S.hd={};S.hw=k;save();if(tab==2)R();toast('Neue Woche: Aufgaben wurden neu verteilt')}}
+if(!S.seed3){S.seed3=1;const nm=[...RC.c.list,...RC.d.list];S.hh=S.hh.filter(x=>x.rot||!nm.includes(x.n));
+ RC.c.list.forEach((n,i)=>S.hh.push(...mkRot(n,'c',i)));RC.d.list.forEach((n,i)=>S.hh.push(...mkRot(n,'d',i)));
+ if(!S.hv.includes('Zimmer abstauben'))S.hv.push('Zimmer abstauben');S.hw=WK()}
+document.addEventListener('visibilitychange',()=>document.hidden||chkWeek());
 
 /* Erinnerungen */
 const D3=71*36e5,st=x=>x.s||(x.ok?'sent':'err');
@@ -246,7 +292,7 @@ async function testN(){setTopic();if(await ntfy('Test ✅','Die Verbindung zu de
 
 /* App-Icon */
 (()=>{const c=document.createElement('canvas');c.width=c.height=180;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,180,180);g.addColorStop(0,'#0a84ff');g.addColorStop(1,'#5e5ce6');x.fillStyle=g;x.fillRect(0,0,180,180);x.font='100px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('📋',90,100);$('link[rel=apple-touch-icon]').href=c.toDataURL()})();
-go(tab);sync();
+go(tab);sync();chkWeek();if(S._new){delete S._new;save();toast('Trainingsplan eingeplant, siehe Tab „Training“')}
 </script>
 </body>
 </html>
