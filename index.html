@@ -79,7 +79,7 @@ h2{margin:4px 0 14px;font-size:22px}
 <div id="mod" class="mod"><div class="sheet" id="sh"></div></div>
 <div id="toast"></div>
 <script>
-const VER=16;
+const VER=17;
 (async()=>{try{if(location.protocol=='file:')return;const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});if(!r.ok)return;const h=await r.text(),m=h.match(/const VER=(\d+);/);if(m&&+m[1]>VER&&!sessionStorage.getItem('upd'+m[1])){sessionStorage.setItem('upd'+m[1],1);location.replace(location.pathname+'?v='+m[1])}}catch(e){}})();
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],K='alltag-v1';
 let S=Object.assign({shop:[],wk:[],done:{},hh:[],hd:{},rem:[],topic:''},JSON.parse(localStorage.getItem(K)||'{}'));
@@ -106,7 +106,7 @@ function del(k,id){S[k]=S[k].filter(x=>x.id!=id);R()}
 
 /* Daten-Migration */
 S.lists=S.lists||[{id:uid(),name:'Einkaufsliste',items:(S.shop||[]).map(x=>({...x,u:'Stk.',p:x.q*x.p}))}];delete S.shop;
-S.al=S.al||S.lists[0].id;S.hv=S.hv||['Zimmer saugen','Erdgeschoss saugen','Ersten Stock saugen','Bad unten putzen','Bad oben putzen','Mit Wanja spazieren gehen','Frühstück machen','Mittagessen machen','Abendessen machen','Einkaufen gehen'];S.pp=S.pp||[];S.hf=S.hf||'';S.mk=S.mk||['Ebel','Rewe','Edeka','Lidl','Aldi','Rossmann','Schreibwarenladen'];S.mf=S.mf||'';
+S.al=S.al||S.lists[0].id;S.hv=S.hv||['Zimmer saugen','Erdgeschoss saugen','Ersten Stock saugen','Bad unten putzen','Bad oben putzen','Mit Wanja spazieren gehen','Frühstück machen','Mittagessen machen','Abendessen machen','Einkaufen gehen'];S.pp=S.pp||[];S.hf=S.hf||'';S.remS=S.remS||[];S.ft=S.ft||'';S.dev=S.dev||uid();S.mk=S.mk||['Ebel','Rewe','Edeka','Lidl','Aldi','Rossmann','Schreibwarenladen'];S.mf=S.mf||'';
 if(!S.sch){S.sch=[];S.wk.forEach(k=>{if(k.days&&k.days.length)S.sch.push({id:uid(),wid:k.id,t:'s',days:k.days,ev:1,start:ymd(new Date()),end:''});(k.dates||[]).forEach(d=>S.sch.push({id:uid(),wid:k.id,t:'o',date:d}));delete k.days;delete k.dates})}
 S.hh.forEach(x=>{x.t=x.t||'w';x.p=x.p||''});
 /* Start-Trainingsplan (einmalig): Mo Push, Di Pull, Do Beine, Fr Oberkörper, Sa Laufen */
@@ -333,28 +333,30 @@ function pdfShop(){const A=AL(),L=A.items.filter(x=>!S.mf||(x.m||'')==S.mf);if(!
 /* Erinnerungen */
 const D3=71*36e5,st=x=>x.s||(x.ok?'sent':'err');
 const SL={sent:'✓ Push bei ntfy geplant',wait:'⏳ Push wird automatisch geplant, sobald du die App in den 3 Tagen davor öffnest',err:'⚠️ Push nicht gesendet – wird beim nächsten Öffnen erneut versucht',miss:'⚠️ Push verpasst – App wurde vorher nicht geöffnet'};
-function rRem(){const now=Date.now(),L=[...S.rem].sort((a,b)=>a.at-b.at);
- $('#m').innerHTML=`${S.topic?'':'<div class="card warn" onclick="settings()">⚠️ Noch kein ntfy-Topic eingetragen. Tippe hier, um es festzulegen.</div>'}
-<div class="card f"><input id="rt" placeholder="Titel"><textarea id="rn" rows="2" placeholder="Notiz (optional)"></textarea><input id="rd" type="datetime-local"><label class="tg"><input type="checkbox" id="rc"${S.cal!==false?' checked':''}>Zusätzlich im iPhone-Kalender eintragen</label><button class="btn" id="rb" onclick="addRem()">Erinnerung planen</button></div>
-<h3>Geplant</h3>${L.length?`<div class="card list">${L.map(x=>`<div class="it${x.at<now?' past':''}"><div class="gr1"><div>${esc(x.t)}</div><small>${fdt(x.at)}${x.n?' – '+esc(x.n):''}<br>${SL[st(x)]}${st(x)=='err'&&x.e?' (Fehler: '+esc(x.e)+')':''}</small></div><button class="x" aria-label="In Kalender eintragen" onclick="cal(S.rem.find(r=>r.id=='${x.id}'))">📅</button><button class="x" aria-label="Entfernen" onclick="del('rem','${x.id}')">×</button></div>`).join('')}</div>`:'<p class="emp">Noch keine Erinnerungen geplant.</p>'}
+const fr=id=>S.rem.find(r=>r.id==id)||S.remS.find(r=>r.id==id);
+function rRem(){const now=Date.now(),L=[...S.rem.map(x=>({...x,k:'rem'})),...S.remS.map(x=>({...x,k:'remS'}))].sort((a,b)=>a.at-b.at);
+ $('#m').innerHTML=`${S.topic?'':'<div class="card warn" onclick="settings()">⚠️ Noch kein ntfy-Topic eingetragen. Tippe hier, um es festzulegen.</div>'}${syn()&&!S.ft?'<div class="card warn" onclick="settings()">⚠️ Für Erinnerungen „für alle“ fehlt das Familien-Topic. Tippe hier.</div>':''}
+<div class="card f">${syn()?`<select id="rw"><option value="">🔒 Nur für mich</option><option value="1">👥 Für alle in der Familie</option></select>`:''}<input id="rt" placeholder="Titel"><textarea id="rn" rows="2" placeholder="Notiz (optional)"></textarea><input id="rd" type="datetime-local"><label class="tg"><input type="checkbox" id="rc"${S.cal!==false?' checked':''}>Zusätzlich im iPhone-Kalender eintragen</label><button class="btn" id="rb" onclick="addRem()">Erinnerung planen</button></div>
+<h3>Geplant</h3>${L.length?`<div class="card list">${L.map(x=>`<div class="it${x.at<now?' past':''}"><div class="gr1"><div>${esc(x.t)}</div><small>${x.k=='remS'?'👥 Für alle · ':'🔒 '}${fdt(x.at)}${x.n?' – '+esc(x.n):''}<br>${x.k=='remS'&&x.o!=S.dev&&st(x)!='sent'?'Wird vom Handy des Erstellers geplant':SL[st(x)]}${st(x)=='err'&&x.e?' (Fehler: '+esc(x.e)+')':''}</small></div><button class="x" aria-label="In Kalender eintragen" onclick="cal(fr('${x.id}'))">📅</button><button class="x" aria-label="Entfernen" onclick="del('${x.k}','${x.id}')">×</button></div>`).join('')}</div>`:'<p class="emp">Noch keine Erinnerungen geplant.</p>'}
 <small style="margin:0 4px">ntfy.sh nimmt Push-Nachrichten höchstens 3 Tage im Voraus an. Spätere Erinnerungen merkt sich die App und übergibt sie automatisch, sobald du sie in den 3 Tagen davor öffnest. Der Kalender-Eintrag erinnert dich zu jedem Datum, auch ohne die App zu öffnen.</small><small style="text-align:center;margin-top:12px">App-Version ${VER}</small>`;
  const d=new Date(now+36e5);d.setMinutes(0,0,0);$('#rd').value=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,16)}
 async function addRem(){const t=$('#rt').value.trim(),n=$('#rn').value.trim(),v=$('#rd').value;
  if(!t||!v)return toast('Gib Titel, Datum und Uhrzeit an.');
  const at=new Date(v).getTime();if(at<Date.now()+1e4)return toast('Der Zeitpunkt muss in der Zukunft liegen.');
- const x={id:uid(),t,n,at,s:'wait'};S.cal=$('#rc').checked;
- if(at-Date.now()<=D3){const b=$('#rb');b.disabled=true;b.textContent='Wird an ntfy gesendet …';x.s=await ntfy(t,n||t,Math.floor(at/1e3),1)?'sent':'err';x.e=lastErr}
- S.rem.push(x);R();resMod(x)}
+ const sh=syn()&&$('#rw')&&$('#rw').value=='1';if(sh&&!S.ft)return toast('Trag zuerst in ⚙️ das Familien-Topic ein.');
+ const x={id:uid(),t,n,at,s:'wait'};if(sh)x.o=S.dev;S.cal=$('#rc').checked;
+ if(at-Date.now()<=D3){const b=$('#rb');b.disabled=true;b.textContent='Wird an ntfy gesendet …';x.s=await ntfy(t,n||t,Math.floor(at/1e3),1,sh?S.ft:'')?'sent':'err';x.e=lastErr}
+ (sh?S.remS:S.rem).push(x);R();resMod(x)}
 function resMod(x){const ok=x.s=='sent',w=x.s=='wait';
  modal(`<h2>${ok?'✓ Push geplant':w?'✓ Gespeichert':'⚠️ Push nicht gesendet'}</h2><div class="f"><small>${esc(x.t)}, ${fdt(x.at)}</small>
 ${ok?'<small>ntfy schickt die Nachricht pünktlich auf dein iPhone.</small>':w?'<small>Der Termin liegt mehr als 3 Tage entfernt. Die App übergibt ihn automatisch an ntfy, sobald du sie in den 3 Tagen davor öffnest.</small>':`<small>Fehler: ${esc(x.e||'unbekannt')}</small>`}
 ${x.s=='err'?`<button class="btn" onclick="retryRem('${x.id}')">Erneut senden</button>`:''}
-${S.cal?`<button class="btn${ok||w?'':' sec'}" onclick="closeM();cal(S.rem.find(r=>r.id=='${x.id}'))">Im iPhone-Kalender eintragen</button>`:''}
+${S.cal?`<button class="btn${ok||w?'':' sec'}" onclick="closeM();cal(fr('${x.id}'))">Im iPhone-Kalender eintragen</button>`:''}
 <button class="btn sec" onclick="closeM()">Fertig</button></div>`)}
-async function retryRem(id){const x=S.rem.find(r=>r.id==id);if(!x)return;x.s=await ntfy(x.t,x.n||x.t,Math.floor(x.at/1e3),1)?'sent':'err';x.e=lastErr;save();R();resMod(x)}
-async function sync(){if(!S.topic)return;let ch=0;
- for(const x of S.rem){const s=st(x),d=x.at-Date.now();
-  if((s=='wait'||s=='err')&&d>1e4&&d<=D3){x.s=await ntfy(x.t,x.n||x.t,Math.floor(x.at/1e3),1)?'sent':'err';x.e=lastErr;ch=1}
+async function retryRem(id){const x=fr(id);if(!x)return;x.s=await ntfy(x.t,x.n||x.t,Math.floor(x.at/1e3),1,x.o?S.ft:'')?'sent':'err';x.e=lastErr;save();R();resMod(x)}
+async function sync(){let ch=0;
+ for(const [x,tp] of [...S.rem.map(x=>[x,S.topic]),...S.remS.filter(x=>x.o==S.dev).map(x=>[x,S.ft])]){if(!tp)continue;const s=st(x),d=x.at-Date.now();
+  if((s=='wait'||s=='err')&&d>1e4&&d<=D3){x.s=await ntfy(x.t,x.n||x.t,Math.floor(x.at/1e3),1,tp)?'sent':'err';x.e=lastErr;ch=1}
   else if(s=='wait'&&d<=1e4){x.s='miss';ch=1}}
  if(ch){save();if(tab==3)R()}}
 document.addEventListener('visibilitychange',()=>document.hidden||sync());
@@ -362,27 +364,27 @@ function cal(x){const u=t=>new Date(t).toISOString().replace(/[-:]/g,'').slice(0
  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Alltag//DE','BEGIN:VEVENT','UID:'+x.id+'@alltag','DTSTAMP:'+u(Date.now()),'DTSTART:'+u(x.at),'DTEND:'+u(x.at+9e5),'SUMMARY:'+e(x.t),'DESCRIPTION:'+e(x.n),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+e(x.t),'TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download='erinnerung.ics';document.body.append(a);a.click();a.remove();toast('Tippe im Kalender-Fenster auf „Hinzufügen“')}
 let lastErr='';
-async function ntfy(title,msg,at,q){lastErr='';
- if(!S.topic){lastErr='kein ntfy-Topic eingetragen';q||toast('Trag zuerst dein ntfy-Topic in den Einstellungen ein.');return false}
+async function ntfy(title,msg,at,q,tp){lastErr='';tp=tp||S.topic;
+ if(!tp){lastErr='kein ntfy-Topic eingetragen';q||toast('Trag zuerst dein ntfy-Topic in den Einstellungen ein.');return false}
  const post=async(url,body)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);
   try{const r=await fetch(url,{method:'POST',body,signal:c.signal});
    if(!r.ok){let m='';try{m=(await r.json()).error||''}catch(e){}const er=Error('ntfy antwortet mit '+r.status+(m?': '+m:''));er.srv=1;throw er}return true}
   finally{clearTimeout(t)}};
- const url='https://ntfy.sh/'+encodeURIComponent(S.topic)+'?title='+encodeURIComponent(title)+(at?'&delay='+at:'');
+ const url='https://ntfy.sh/'+encodeURIComponent(tp)+'?title='+encodeURIComponent(title)+(at?'&delay='+at:'');
  try{return await post(url,msg)}
  catch(e1){let e=e1;
-  if(!e1.srv){try{return await post('https://ntfy.sh/',JSON.stringify(Object.assign({topic:S.topic,title,message:msg},at?{delay:String(at)}:{})))}catch(e2){e=e2}}
+  if(!e1.srv){try{return await post('https://ntfy.sh/',JSON.stringify(Object.assign({topic:tp,title,message:msg},at?{delay:String(at)}:{})))}catch(e2){e=e2}}
   lastErr=e.name=='AbortError'?'Zeitüberschreitung, keine Verbindung zu ntfy.sh':e.srv?e.message:'Keine Verbindung zu ntfy.sh ('+e.message+')';
   q||toast('Senden fehlgeschlagen: '+lastErr);return false}}
 
 /* Familien-Sync (Firebase Firestore, REST) */
-const SH=['lists','mk','pp','hh','hd','hv','hw'],shSnap=()=>JSON.stringify(SH.map(k=>S[k])),syn=()=>S.sy&&S.sy.on?S.sy:null;
+const SH=['lists','mk','pp','hh','hd','hv','hw','remS','ft'],shSnap=()=>JSON.stringify(SH.map(k=>S[k])),syn=()=>S.sy&&S.sy.on?S.sy:null;
 let _last=shSnap(),_pt,_busy=0;
 const fsU=c=>`https://firestore.googleapis.com/v1/projects/${encodeURIComponent(c.p)}/databases/(default)/documents/families/${encodeURIComponent(c.c)}`;
 const syMsg=(ok,t)=>{if(S.sy){S.sy.st=ok?'✅ Verbunden, zuletzt '+new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}):'⚠️ '+t;localStorage.setItem(K,JSON.stringify(S))}};
 const syApply=(j,c)=>{const ts=+j.fields.ts.integerValue,d=JSON.parse(j.fields.data.stringValue);SH.forEach(k=>{if(d[k]!==undefined)S[k]=d[k]});c.ts=ts;_last=shSnap();localStorage.setItem(K,JSON.stringify(S));const a=document.activeElement;if(!(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)))go(tab)};
 async function syGet(c){const r=await fetch(fsU(c)+'?key='+encodeURIComponent(c.k),{cache:'no-store'});if(r.status==404)return null;if(!r.ok)throw new Error('Fehler '+r.status+(r.status==403?' (Regeln oder API-Key prüfen)':''));return r.json()}
-async function syPull(){const c=syn();if(!c||_busy)return;try{const j=await syGet(c);if(!j)return syPush();if(+j.fields.ts.integerValue>(c.ts||0))syApply(j,c);syMsg(1)}catch(e){syMsg(0,e.message)}}
+async function syPull(){const c=syn();if(!c||_busy)return;try{const j=await syGet(c);if(!j)return syPush();if(shSnap()!=_last)return syPush();if(+j.fields.ts.integerValue>(c.ts||0))syApply(j,c);syMsg(1)}catch(e){syMsg(0,e.message)}}
 async function syPush(){const c=syn();if(!c)return;_busy=1;const ts=Date.now();try{const r=await fetch(fsU(c)+'?key='+encodeURIComponent(c.k)+'&updateMask.fieldPaths=data&updateMask.fieldPaths=ts',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{data:{stringValue:JSON.stringify(Object.fromEntries(SH.map(k=>[k,S[k]])))},ts:{integerValue:String(ts)}}})});if(!r.ok)throw new Error('Fehler '+r.status+(r.status==403?' (Regeln oder API-Key prüfen)':''));c.ts=ts;_last=shSnap();syMsg(1)}catch(e){syMsg(0,e.message)}_busy=0}
 window.__sp=()=>{if(syn()&&shSnap()!=_last){clearTimeout(_pt);_pt=setTimeout(syPush,1500)}};
 setInterval(()=>document.hidden||syPull(),30000);document.addEventListener('visibilitychange',()=>document.hidden||syPull());
@@ -390,12 +392,14 @@ async function syConnect(){const c={p:$('#fp').value.trim(),k:$('#fk').value.tri
  try{const j=await syGet(c);if(j){if(!confirm('Es gibt schon Familien-Daten. Die Daten auf diesem Handy (Einkauf, Haushalt, Personen) werden damit ersetzt. Fortfahren?'))return;S.sy=c;syApply(j,c);toast('Verbunden: Familien-Daten geladen')}
   else{S.sy=c;await syPush();toast('Verbunden: Familien-Speicher angelegt')}
   save();settings()}catch(e){toast('Fehlgeschlagen: '+e.message)}}
+function setFt(){S.ft=$('#ftp').value.trim().replace(/^https?:\/\/ntfy\.sh\//,'');save();toast('Familien-Topic gespeichert')}
+async function testF(){setFt();if(!S.ft)return;if(await ntfy('Familien-Test ✅','Diese Nachricht geht an alle, die das Familien-Topic abonniert haben.',0,0,S.ft))toast('Test gesendet');else toast('Fehlgeschlagen: '+lastErr)}
 function syOff(){if(!confirm('Synchronisierung auf diesem Handy beenden? Die Daten bleiben hier erhalten.'))return;delete S.sy;save();settings()}
 
 /* Einstellungen */
 function settings(){modal(`<h2>Einstellungen</h2><div class="f"><small>Dein ntfy.sh-Topic (dasselbe, das du in der ntfy-App abonniert hast)</small><input id="tp" value="${esc(S.topic)}" placeholder="z. B. alltag-lena-8f3k2" autocapitalize="off" autocorrect="off" spellcheck="false">
 <button class="btn" onclick="setTopic();closeM();R();toast('Einstellungen gespeichert')">Speichern</button>
-<h3>Familien-Sync</h3>${syn()?`<small>${esc(S.sy.st||'Verbunden')}<br>Code: ${esc(S.sy.c)}</small><button class="btn sec" onclick="syPull().then(()=>settings())">Jetzt abgleichen</button><button class="btn red" onclick="syOff()">Sync auf diesem Handy beenden</button>`:`<small>Gemeinsam genutzt werden Einkauf, Haushalt und Personen. Training und Erinnerungen bleiben auf jedem Handy privat.</small><input id="fp" placeholder="Firebase-Projekt-ID" autocapitalize="off" autocorrect="off" spellcheck="false"><input id="fk" placeholder="Firebase-API-Key" autocapitalize="off" autocorrect="off" spellcheck="false"><input id="fc" placeholder="Familien-Code (selbst ausgedacht, lang)" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="btn sec" onclick="syConnect()">Verbinden</button>`}<button class="btn sec" onclick="testN()">Test-Benachrichtigung senden</button><button class="btn sec" onclick="testD()">Test-Erinnerung in 1 Minute</button><button class="btn sec" onclick="closeM()">Schließen</button><small style="text-align:center">App-Version ${VER}</small></div>`)}
+<h3>Familien-Sync</h3>${syn()?`<small>${esc(S.sy.st||'Verbunden')}<br>Code: ${esc(S.sy.c)}</small><small>Für Erinnerungen „für alle“: Denkt euch ein gemeinsames ntfy-Topic aus (lang, wie dein eigenes) und abonniert es alle in der ntfy-App.</small><input id="ftp" value="${esc(S.ft||'')}" placeholder="Familien-Topic" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="btn sec" onclick="setFt()">Familien-Topic speichern</button><button class="btn sec" onclick="testF()">Test an die ganze Familie senden</button><button class="btn sec" onclick="syPull().then(()=>settings())">Jetzt abgleichen</button><button class="btn red" onclick="syOff()">Sync auf diesem Handy beenden</button>`:`<small>Gemeinsam genutzt werden Einkauf, Haushalt, Personen und Erinnerungen „für alle“. Training und Erinnerungen „nur für mich“ bleiben privat auf diesem Handy.</small><input id="fp" placeholder="Firebase-Projekt-ID" autocapitalize="off" autocorrect="off" spellcheck="false"><input id="fk" placeholder="Firebase-API-Key" autocapitalize="off" autocorrect="off" spellcheck="false"><input id="fc" placeholder="Familien-Code (selbst ausgedacht, lang)" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="btn sec" onclick="syConnect()">Verbinden</button>`}<button class="btn sec" onclick="testN()">Test-Benachrichtigung senden</button><button class="btn sec" onclick="testD()">Test-Erinnerung in 1 Minute</button><button class="btn sec" onclick="closeM()">Schließen</button><small style="text-align:center">App-Version ${VER}</small></div>`)}
 function setTopic(){S.topic=$('#tp').value.trim().replace(/^https?:\/\/ntfy\.sh\//,'');save();sync()}
 async function testD(){setTopic();if(await ntfy('Test-Erinnerung ⏰','Diese Nachricht war für in 1 Minute geplant. Die Erinnerungen funktionieren.',Math.floor(Date.now()/1e3)+60))toast('Geplant – in 1 Minute kommt die Push');else toast('Fehlgeschlagen: '+lastErr)}
 async function testN(){setTopic();if(await ntfy('Test ✅','Die Verbindung zu deiner Alltag-App funktioniert.'))toast('Test gesendet – schau aufs iPhone');else toast('Fehlgeschlagen: '+lastErr)}
