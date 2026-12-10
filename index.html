@@ -75,11 +75,12 @@ h2{margin:4px 0 14px;font-size:22px}
 <button onclick="go(1)"><span>🏋️</span>Training</button>
 <button onclick="go(2)"><span>🧹</span>Haushalt</button>
 <button onclick="go(3)"><span>🔔</span>Erinnerungen</button>
+<button onclick="go(4)"><span>👨‍👩‍👧‍👦</span>Familie</button>
 </nav>
 <div id="mod" class="mod"><div class="sheet" id="sh"></div></div>
 <div id="toast"></div>
 <script>
-const VER=23;
+const VER=25;
 (async()=>{try{if(location.protocol=='file:')return;const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});if(!r.ok)return;const h=await r.text(),m=h.match(/const VER=(\d+);/);if(m&&+m[1]>VER&&!sessionStorage.getItem('upd'+m[1])){sessionStorage.setItem('upd'+m[1],1);location.replace(location.pathname+'?v='+m[1])}}catch(e){}})();
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],K='alltag-v1';
 let S=Object.assign({shop:[],wk:[],done:{},hh:[],hd:{},rem:[],topic:''},JSON.parse(localStorage.getItem(K)||'{}'));
@@ -99,15 +100,15 @@ function modal(h){$('#sh').innerHTML=h;$('#mod').classList.add('on')}
 function closeM(){$('#mod').classList.remove('on')}
 $('#mod').onclick=e=>{if(e.target.id=='mod')closeM()};
 
-const TT=['Einkauf','Training','Haushalt','Erinnerungen'];
-let tab=+localStorage.getItem(K+'t')||0;
+const TT=['Einkauf','Training','Haushalt','Erinnerungen','Familie'];
+let tab=Math.min(+localStorage.getItem(K+'t')||0,4);
 function go(i){tab=i;localStorage.setItem(K+'t',i);$$('nav button').forEach((b,j)=>b.classList.toggle('on',j==i));$('h1').textContent=TT[i];scrollTo(0,0);R()}
-function R(){[rShop,rTrain,rHH,rRem][tab]();save()}
+function R(){[rShop,rTrain,rHH,rRem,rFam][tab]();save()}
 function del(k,id){S[k]=S[k].filter(x=>x.id!=id);R()}
 
 /* Daten-Migration */
 S.lists=S.lists||[{id:uid(),name:'Einkaufsliste',items:(S.shop||[]).map(x=>({...x,u:'Stk.',p:x.q*x.p}))}];delete S.shop;
-S.al=S.al||S.lists[0].id;S.hv=S.hv||['Zimmer saugen','Erdgeschoss saugen','Ersten Stock saugen','Bad unten putzen','Bad oben putzen','Mit Wanja spazieren gehen','Frühstück machen','Mittagessen machen','Abendessen machen','Einkaufen gehen'];S.pp=S.pp||[];S.hf=S.hf||'';if(FRESH0){S.seed1=1;S.seed2=1}S.pl=S.pl||[];S.ev=S.ev||[];S.me=S.me||'';S.remS=S.remS||[];S.ft=S.ft||'';S.dev=S.dev||uid();S.mk=S.mk||['Ebel','Rewe','Edeka','Lidl','Aldi','Rossmann','Schreibwarenladen'];S.mf=S.mf||'';
+S.al=S.al||S.lists[0].id;S.hv=S.hv||['Zimmer saugen','Erdgeschoss saugen','Ersten Stock saugen','Bad unten putzen','Bad oben putzen','Mit Wanja spazieren gehen','Frühstück machen','Mittagessen machen','Abendessen machen','Einkaufen gehen'];S.pp=S.pp||[];S.hf=S.hf||'';if(FRESH0){S.seed1=1;S.seed2=1}S.pl=S.pl||[];S.ev=S.ev||[];S.fe=S.fe||[];S.mn=S.mn||{};S.hs=S.hs||{};S.tl=S.tl||{};S.me=S.me||'';S.remS=S.remS||[];S.ft=S.ft||'';S.dev=S.dev||uid();S.mk=S.mk||['Ebel','Rewe','Edeka','Lidl','Aldi','Rossmann','Schreibwarenladen'];S.mf=S.mf||'';
 if(!S.sch){S.sch=[];S.wk.forEach(k=>{if(k.days&&k.days.length)S.sch.push({id:uid(),wid:k.id,t:'s',days:k.days,ev:1,start:ymd(new Date()),end:''});(k.dates||[]).forEach(d=>S.sch.push({id:uid(),wid:k.id,t:'o',date:d}));delete k.days;delete k.dates})}
 S.hh.forEach(x=>{x.t=x.t||'w';x.p=x.p||''});
 /* Start-Trainingsplan (einmalig): Mo Push, Di Pull, Do Beine, Fr Oberkörper, Sa Laufen */
@@ -134,7 +135,7 @@ function rShop(){
  $('#m').innerHTML=`<div class="chips">${ALL().map(l=>`<button class="${l.id==A.id?'on':''}" onclick="S.al='${l.id}';R()">${S.pl.includes(l)?'🔒 ':''}${esc(l.name)}</button>`).join('')}<button onclick="newList()">＋ Neue Liste</button></div>
 <div class="chips"><button class="${!S.mf?'on':''}" onclick="S.mf='';R()">Alle Märkte</button>${S.mk.map(m=>`<button class="${S.mf==m?'on':''}" onclick="S.mf='${esc(m)}';R()">${esc(m)} <small>${A.items.filter(x=>x.m==m).length||''}</small></button>`).join('')}<button onclick="mkts()">🏪 Märkte</button></div>
 <div class="sum"><div><small>Gesamt</small><b>${eur(tot)}</b></div><div><small>Im Wagen (${D.length}/${L.length})</small><b class="g">${eur(cart)}</b></div></div>
-<button class="btn" onclick="pdfShop()">📄 Liste als PDF teilen</button>
+<div class="row" style="margin-bottom:16px"><button class="btn" style="margin:0" onclick="pdfShop()">📄 Liste als PDF</button><button class="btn sec" style="margin:0" onclick="mw=0;menuM()">🍽 Wochenmenü</button></div>
 <div class="card f"><select id="sm"><option value="">Markt wählen (optional)</option>${S.mk.map(m=>`<option${m==(S.mf||S.lm)?' selected':''}>${esc(m)}</option>`).join('')}</select><input id="sn" placeholder="Artikel" enterkeyhint="done" onkeydown="if(event.key=='Enter')addShop()"><div class="row"><input id="sq" inputmode="decimal" placeholder="Menge"><select id="su">${U.map(u=>`<option${u==S.lu?' selected':''}>${u}</option>`).join('')}</select><input id="sp" inputmode="decimal" placeholder="Preis €"></div><input id="sc" placeholder="Kategorie (optional)" list="cl"><datalist id="cl">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist><button class="btn" onclick="addShop()">Hinzufügen</button></div>
 ${L.length?`<div class="card list">${I.map(x=>`<div class="it${x.d?' dn':''}" onclick="tgShop('${x.id}')"><span class="ck"></span><div class="gr1"><div class="t">${esc(x.n)}</div><small>${x.q} ${x.u}${x.c?' – '+esc(x.c):''} · <u onclick="event.stopPropagation();setMk('${x.id}')">${x.m?esc(x.m):'Markt wählen'}</u></small></div><b>${x.p?eur(x.p):''}</b><button class="x" aria-label="Löschen" onclick="event.stopPropagation();delShop('${x.id}')">×</button></div>`).join('')}</div>`:'<p class="emp">Trag oben den ersten Artikel dieser Liste ein.</p>'}
 ${D.length?`<button class="btn sec" onclick="resetShop()">Alle Haken entfernen (Liste wiederverwenden)</button><button class="btn red" onclick="clrShop()">Abgehakte löschen</button>`:''}
@@ -168,8 +169,8 @@ function rTrain(){
  $('#m').innerHTML=`<div class="card"><div class="mh"><button onclick="mv(-1)" aria-label="Vorheriger Monat">‹</button><strong>${cm.toLocaleDateString('de-DE',{month:'long',year:'numeric'})}</strong><button onclick="mv(1)" aria-label="Nächster Monat">›</button></div><div class="cal">${c}</div></div>
 <h3>${day(sel).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})}</h3>
 ${EV.length?`<div class="card list">${EV.map(e=>`<div class="it"><div class="gr1"><div class="t">${e.tm?esc(e.tm)+' · ':''}${esc(e.t)}</div><small>${e.wk?'Jede Woche':'Einmalig'}${e.n?' – '+esc(e.n):''}</small></div><button class="x" aria-label="Termin löschen" onclick="delEv('${e.id}')">×</button></div>`).join('')}</div>`:''}
-${W.length?W.map(k=>`<div class="card list"><div class="it"><strong class="gr1">${esc(k.name)}</strong></div>${k.ex.map(e=>{const key=sel+'|'+k.id+'|'+e.id;return`<div class="it${S.done[key]?' dn':''}" onclick="tgEx('${key}')"><span class="ck"></span><div class="gr1"><div class="t">${esc(e.n)}</div><small>${e.s?esc(e.s)+' Sätze × ':''}${esc(e.r)}${/^\d+([–-]\d+)?$/.test(e.r)?' Wdh.':''}${e.w?', '+esc(e.w)+' kg':''}</small></div></div>`}).join('')}</div>`).join(''):EV.length?'':'<p class="emp">Nichts geplant.</p>'}
-<button class="btn" onclick="addSch()">Training einplanen</button><button class="btn sec" onclick="addEv()">Eigenen Termin eintragen</button>
+${W.length?W.map(k=>`<div class="card list"><div class="it"><strong class="gr1">${esc(k.name)}</strong></div>${k.ex.map(e=>{const key=sel+'|'+k.id+'|'+e.id;return`<div class="it${S.done[key]?' dn':''}" onclick="tgEx('${key}')"><span class="ck"></span><div class="gr1"><div class="t">${esc(e.n)}</div><small>${e.s?esc(e.s)+' Sätze × ':''}${esc(e.r)}${/^\d+([–-]\d+)?$/.test(e.r)?' Wdh.':''}${e.w?', '+esc(e.w)+' kg':''}${lastW(e.n)}</small></div><button class="x" aria-label="Gewicht eintragen" onclick="event.stopPropagation();logW('${k.id}','${e.id}')">⚖️</button></div>`}).join('')}</div>`).join(''):EV.length?'':'<p class="emp">Nichts geplant.</p>'}
+<button class="btn" onclick="addSch()">Training einplanen</button><button class="btn sec" onclick="addEv()">Eigenen Termin eintragen</button><button class="btn sec" onclick="progM()">📈 Mein Fortschritt</button>
 <h3>Termine</h3>${S.sch.length?`<div class="card list">${S.sch.map(c=>`<div class="it"><div class="gr1">${esc((S.wk.find(k=>k.id==c.wid)||{}).name)}<small>${schTxt(c)}</small></div><button class="x" aria-label="Termin löschen" onclick="if(confirm('Termin löschen?')){S.sch=S.sch.filter(x=>x.id!='${c.id}');R()}">×</button></div>`).join('')}</div>`:'<p class="emp">Noch keine Termine.</p>'}
 <h3>Trainingspläne</h3>${S.wk.length?`<div class="card list">${S.wk.map(k=>`<div class="it"><div class="gr1">${esc(k.name)}<small>${k.ex.length} Übungen</small></div><button class="x" aria-label="Bearbeiten" onclick="editWk('${k.id}')">✎</button><button class="x" aria-label="Löschen" onclick="if(confirm('Plan und seine Termine löschen?')){S.sch=S.sch.filter(c=>c.wid!='${k.id}');del('wk','${k.id}')}">×</button></div>`).join('')}</div>`:''}
 <button class="btn sec" onclick="editWk()">Neuen Trainingsplan anlegen</button>
@@ -211,7 +212,7 @@ const pc=p=>p&&S.pp.includes(p)?PC[S.pp.indexOf(p)%PC.length]:'var(--mu)';
 function hf(i){S.hf=i<0?'':S.pp[i];R()}
 const vis=x=>!S.pp.length||S.all?true:!!me()&&(!!x.any||!ph(x)||ph(x)==me());
 function rHH(){const td=wdx(new Date()),F=HH().filter(vis),TK=F,n=TK.length,dn=TK.filter(x=>S.hd[x.id]).length;
- $('#m').innerHTML=`<div class="chips"><button class="${!S.all?'on':''}" onclick="S.all=0;R()">Meine Aufgaben</button><button class="${S.all?'on':''}" onclick="S.all=1;R()">Alle ansehen</button><button onclick="persons()">👥 Personen</button><button onclick="vorl()">📋 Aufgabenliste</button><button onclick="wplan()">⚖️ Wechselplan</button></div>
+ $('#m').innerHTML=`<div class="chips"><button class="${!S.all?'on':''}" onclick="S.all=0;R()">Meine Aufgaben</button><button class="${S.all?'on':''}" onclick="S.all=1;R()">Alle ansehen</button><button onclick="persons()">👥 Personen</button><button onclick="vorl()">📋 Aufgabenliste</button><button onclick="wplan()">⚖️ Wechselplan</button><button onclick="statsM()">📊 Wochenübersicht</button></div>
 ${S.pp.length&&!S.all&&!me()?'<div class="card warn">Wähle im Feld darunter aus, wer du bist. Dann siehst du hier nur deine Aufgaben. Im PDF sieht jeder den kompletten Plan.</div>':''}
 ${S.pp.length?'':'<div class="card warn" onclick="persons()">Lege unter „Personen“ alle an, die mitmachen. Dann verteilt die App die Aufgaben automatisch und wechselt jede Woche. Tippe hier.</div>'}
 ${S.pp.length?`<div class="card f"><small>Wer bist du? Abhaken kannst du nur deine eigenen Aufgaben.</small><select onchange="S.me=this.value;save();R()"><option value="">Bitte wählen …</option>${S.pp.map(p=>`<option${p==me()?' selected':''}>${esc(p)}</option>`).join('')}</select></div>`:''}
@@ -236,7 +237,7 @@ function addV(){const n=$('#vn').value.trim();if(n&&!S.hv.includes(n))S.hv.push(
 function delV(i){S.hv.splice(i,1);R();vorl()}
 const me=()=>S.pp.includes(S.me)?S.me:'';
 const can=x=>!!x.any||!S.pp.length||!ph(x)||ph(x)==me();
-function tgH(id){const x=HH().find(y=>y.id==id)||{};if(S.pp.length&&!x.any&&ph(x)&&!me())return toast('Wähle oben aus, wer du bist.');if(!can(x))return toast('Diese Aufgabe kann nur '+ph(x)+' abhaken.');S.hd[id]?delete S.hd[id]:S.hd[id]=1;R()}
+function tgH(id){const x=HH().find(y=>y.id==id)||{};if(S.pp.length&&!x.any&&ph(x)&&!me())return toast('Wähle oben aus, wer du bist.');if(!can(x))return toast('Diese Aufgabe kann nur '+ph(x)+' abhaken.');S.hd[id]?delete S.hd[id]:S.hd[id]=1;S.hs[WK()]=wstats();R()}
 function newWeek(){if(confirm('Neue Woche starten? Alle Häkchen werden zurückgesetzt, erledigte einmalige Aufgaben entfernt.')){S.hh=S.hh.filter(x=>!(x.t=='o'&&S.hd[x.id]));S.hd={};S.hw=WK();R();toast('Neue Woche gestartet')}}
 function persons(){modal(`<h2>Personen</h2><div class="f">${S.pp.length?`<div class="card list">${S.pp.map((p,i)=>`<div class="it"><i class="dot" style="background:${pc(p)}"></i><div class="gr1">${esc(p)}</div><button class="x" aria-label="Entfernen" onclick="delP(${i})">×</button></div>`).join('')}</div>`:''}<input id="pn" placeholder="Name"><button class="btn" onclick="addP()">Person hinzufügen</button><button class="btn sec" onclick="closeM()">Fertig</button></div>`)}
 function addP(){const n=$('#pn').value.trim();if(n&&!S.pp.includes(n))S.pp.push(n);R();persons()}
@@ -318,7 +319,7 @@ function pdfPlan(off){if(!S.pp.length)return toast('Lege zuerst unter „Persone
  const blob=mkPdf(J),name='Haushaltsplan_'+ymd(m0)+'.pdf',f=new File([blob],name,{type:'application/pdf'});
  if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:'Haushaltsplan'}).catch(e=>{if(e.name!='AbortError')dl(blob,name)});return}
  dl(blob,name)}
-function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();toast('PDF gespeichert, jetzt in WhatsApp senden')}
+function dl(blob,name,msg){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();toast(msg||'PDF gespeichert, jetzt in WhatsApp senden')}
 
 /* PDF-Einkaufsliste */
 function pdfShop(){const A=AL(),L=A.items.filter(x=>!S.mf||(x.m||'')==S.mf);if(!L.length)return toast('Die Liste ist noch leer.');
@@ -396,8 +397,77 @@ async function ntfy(title,msg,at,q,tp){lastErr='';tp=tp||S.topic;
   lastErr=e.name=='AbortError'?'Zeitüberschreitung, keine Verbindung zu ntfy.sh':e.srv?e.message:'Keine Verbindung zu ntfy.sh ('+e.message+')';
   q||toast('Senden fehlgeschlagen: '+lastErr);return false}}
 
+/* Wochenmenü, Familienkalender, Fortschritt, Wochenübersicht, Sicherung */
+const weekOf=d=>Math.round((mon(d)-mon(day('2026-12-07')))/6048e5),kg=v=>String(v).replace('.',',')+' kg';
+let mw=0;
+function menuM(){const m0=mon(new Date());m0.setDate(m0.getDate()+7*mw);const D=[...Array(7)].map((_,i)=>{const d=new Date(m0);d.setDate(d.getDate()+i);return d}),ct=S.hh.find(x=>x.rot=='d'&&x.n=='Abendessen kochen'&&x.day==0),n=S.pp.length;
+ modal(`<h2>Wochenmenü</h2><div class="f"><div class="row"><button class="btn sec" onclick="mw--;menuM()">‹ Woche</button><button class="btn sec" onclick="mw++;menuM()">Woche ›</button></div><small>${D[0].toLocaleDateString('de-DE',{day:'numeric',month:'numeric'})} bis ${D[6].toLocaleDateString('de-DE',{day:'numeric',month:'numeric',year:'numeric'})}. Das Menü sehen alle in der Familie.</small>
+${D.map((d,i)=>{const ds=ymd(d),e=S.mn[ds]||{},cook=ct&&n?S.pp[mod(ct.idx+7*weekOf(d)+i,n)]:'';return`<div class="card f"><strong>${WDL[i]}, ${d.toLocaleDateString('de-DE',{day:'numeric',month:'numeric'})}${cook?' · kocht: '+esc(cook):''}</strong><input value="${esc(e.t||'')}" placeholder="Gericht" onchange="mnSet('${ds}','t',this.value)"><textarea rows="2" placeholder="Zutaten, mit Komma trennen. Z. B.: 500 g Nudeln, 3 Tomaten, Parmesan" onchange="mnSet('${ds}','z',this.value)">${esc(e.z||'')}</textarea><small id="pv-${ds}">${zPrev(e.z)}</small><button class="btn sec" onclick="mnAdd(['${ds}'])">Zutaten auf die Einkaufsliste</button></div>`}).join('')}
+<button class="btn" onclick="mnAdd(${JSON.stringify(D.map(ymd)).replace(/"/g,"'")})">Alle Zutaten der Woche auf die Liste</button><button class="btn sec" onclick="closeM();R()">Fertig</button></div>`)}
+const unitOf=u=>{u=(u||'').toLowerCase().replace('.','');return{kg:'kg',g:'g',ml:'ml',l:'l',liter:'l',stk:'Stk.','stück':'Stk.',pck:'Pck.',packung:'Pck.',pkg:'Pck.'}[u]||'Stk.'};
+const UR='(kg|g|ml|liter|l|stk\\.?|stück|pck\\.?|packung|pkg)?';
+function parseZ(t){return String(t||'').split(/\n|,(?!\d)/).map(l=>l.trim()).filter(Boolean).map(l=>{
+ if(l.includes(';')){const a=l.split(';').map(x=>x.trim());return{n:a[0],q:num(a[1])||1,u:unitOf(a[2])}}
+ let m=l.match(new RegExp('^(\\d+(?:[.,]\\d+)?)\\s*(?:x\\s*)?'+UR+'\\s+(.+)$','i'));if(m)return{n:m[3],q:num(m[1]),u:unitOf(m[2])};
+ m=l.match(new RegExp('^(.+?)\\s+(\\d+(?:[.,]\\d+)?)\\s*'+UR+'$','i'));if(m)return{n:m[1],q:num(m[2]),u:unitOf(m[3])};
+ return{n:l,q:1,u:'Stk.'}}).filter(x=>x.n)}
+const zPrev=t=>{const L=parseZ(t);return L.length?'→ '+L.map(i=>String(i.q).replace('.',',')+' '+i.u+' '+esc(i.n)).join(' · '):'Noch keine Zutaten'};
+function mnSet(ds,k,v){const e=S.mn[ds]=S.mn[ds]||{};e[k]=v.trim();if(!e.t&&!e.z)delete S.mn[ds];const pv=document.getElementById('pv-'+ds);if(pv&&k=='z')pv.innerHTML=zPrev(v);save()}
+function mnAdd(ds){const A=AL();let c=0;ds.forEach(d=>parseZ((S.mn[d]||{}).z).forEach(a=>{const ex=A.items.find(i=>!i.d&&i.n.toLowerCase()==a.n.toLowerCase()&&i.u==a.u);
+  if(ex)ex.q=Math.round((ex.q+a.q)*100)/100;else A.items.push({id:uid(),n:a.n,q:a.q,u:a.u,p:0,c:'',m:S.mf||'',d:0});c++}));
+ save();toast(c?c+' Zutaten auf „'+A.name+'“ gesetzt':'Keine Zutaten eingetragen')}
+
+let fcm=new Date(),fsel=ymd(new Date());fcm.setDate(1);
+const fev=ds=>S.fe.filter(e=>e.date==ds||(e.rep=='w'&&ds>e.date&&wdx(day(e.date))==wdx(day(ds)))||(e.rep=='y'&&ds>e.date&&e.date.slice(5)==ds.slice(5))).sort((a,b)=>(a.tm||'').localeCompare(b.tm||''));
+function fmv(d){fcm.setMonth(fcm.getMonth()+d);rFam()}
+function rFam(){const y=fcm.getFullYear(),m=fcm.getMonth(),off=wdx(new Date(y,m,1)),dim=new Date(y,m+1,0).getDate(),td=ymd(new Date());
+ let c=WD.map(d=>`<b>${d}</b>`).join('')+'<span></span>'.repeat(off);
+ for(let i=1;i<=dim;i++){const ds=ymd(new Date(y,m,i));c+=`<button class="${ds==td?'td ':''}${ds==fsel?'sl ':''}${fev(ds).length||(S.mn[ds]&&S.mn[ds].t)?'hs':''}" onclick="fsel='${ds}';rFam()">${i}</button>`}
+ const E=fev(fsel),mn=S.mn[fsel],up=[];for(let i=0;i<90&&up.length<6;i++){const d=new Date();d.setDate(d.getDate()+i);const ds=ymd(d);fev(ds).forEach(e=>up.push([ds,e]))}
+ const row=(e,ds)=>`<div class="it"><div class="gr1"><div class="t">${e.tm?esc(e.tm)+' · ':''}${esc(e.t)}</div><small>${ds?day(ds).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric'})+' · ':''}${e.rep=='w'?'Jede Woche':e.rep=='y'?'Jedes Jahr':'Einmalig'}${e.n?' – '+esc(e.n):''}</small></div><button class="x" aria-label="Alle erinnern" onclick="remindEv('${e.id}','${ds||fsel}')">🔔</button><button class="x" aria-label="Termin löschen" onclick="delFe('${e.id}')">×</button></div>`;
+ $('#m').innerHTML=`<div class="card"><div class="mh"><button onclick="fmv(-1)" aria-label="Vorheriger Monat">‹</button><strong>${fcm.toLocaleDateString('de-DE',{month:'long',year:'numeric'})}</strong><button onclick="fmv(1)" aria-label="Nächster Monat">›</button></div><div class="cal">${c}</div></div>
+<h3>${day(fsel).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})}</h3>
+${E.length||(mn&&mn.t)?`<div class="card list">${mn&&mn.t?`<div class="it"><div class="gr1"><div class="t">🍽 ${esc(mn.t)}</div><small>Abendessen</small></div></div>`:''}${E.map(e=>row(e)).join('')}</div>`:'<p class="emp">Nichts eingetragen.</p>'}
+<button class="btn" onclick="addFe()">Familientermin eintragen</button>
+<h3>Als Nächstes</h3>${up.length?`<div class="card list">${up.map(a=>row(a[1],a[0])).join('')}</div>`:'<p class="emp">Keine Termine in den nächsten 90 Tagen.</p>'}
+<small style="margin:0 4px">Familientermine sehen alle in der Familie. Eigene Termine trägst du im Tab Training ein.</small>`}
+function addFe(){modal(`<h2>Familientermin</h2><div class="f"><input id="fet" placeholder="Titel, z. B. Arzttermin Finn"><textarea id="fen" rows="2" placeholder="Notiz (optional)"></textarea><input id="fed" type="date" value="${fsel}"><input id="fetm" type="time"><small>Wiederholung</small><select id="fer"><option value="">Einmalig</option><option value="w">Jede Woche</option><option value="y">Jedes Jahr (z. B. Geburtstag)</option></select><small>Push-Erinnerung an die ganze Familie (nur für den ersten Termin, braucht das Familien-Topic)</small><label class="tg"><input type="checkbox" id="fp3d">3 Tage vorher (18:00 Uhr)</label><label class="tg"><input type="checkbox" id="fp1d">Am Vortag (18:00 Uhr)</label><label class="tg"><input type="checkbox" id="fp1h">1 Stunde vorher (mit Uhrzeit)</label><label class="tg"><input type="checkbox" id="fpat">Zur Uhrzeit (mit Uhrzeit)</label><button class="btn" onclick="saveFe()">Speichern</button><button class="btn sec" onclick="closeM()">Abbrechen</button></div>`)}
+function saveFe(){const t=$('#fet').value.trim(),d=$('#fed').value,tm=$('#fetm').value;if(!t||!d)return toast('Gib Titel und Datum an.');
+ const e={id:uid(),t,n:$('#fen').value.trim(),date:d,tm,rep:$('#fer').value},P=[];let msg='Termin gespeichert',skip=0;
+ if($('#fp3d').checked)P.push(new Date(d+'T18:00').getTime()-3*864e5);if($('#fp1d').checked)P.push(new Date(d+'T18:00').getTime()-864e5);
+ if($('#fp1h').checked||$('#fpat').checked){if(!tm)skip=1;else{const b=new Date(d+'T'+tm).getTime();if($('#fp1h').checked)P.push(b-36e5);if($('#fpat').checked)P.push(b)}}
+ if(P.length){if(!S.ft)msg='Termin gespeichert, die Erinnerung braucht das Familien-Topic (⚙️)';else{let n=0,old=0;P.forEach(at=>{if(at<Date.now()+1e4)old++;else{S.remS.push({id:uid(),t:'📅 '+t,n:e.n||(tm?'Um '+tm+' Uhr':''),at,s:'wait',o:S.dev});n++}});msg='Termin gespeichert'+(n?', '+n+(n>1?' Erinnerungen':' Erinnerung')+' für alle geplant':'')+(old?', '+old+' schon vorbei':'')+(skip?', ohne Uhrzeit nur die Tages-Erinnerungen':'')}}
+ else if(skip)msg='Termin gespeichert';
+ S.fe.push(e);closeM();fsel=d;rFam();save();sync();toast(msg)}
+function remindEv(id,ds){const e=S.fe.find(x=>x.id==id);if(!e)return;window.__re={id,ds};const dd=new Date(ds+'T18:00');dd.setDate(dd.getDate()-1);if(dd<Date.now())dd.setTime(Date.now()+36e5);dd.setMinutes(0,0,0);const v=new Date(dd-dd.getTimezoneOffset()*6e4).toISOString().slice(0,16);
+ modal(`<h2>Alle erinnern</h2><div class="f"><small>${esc(e.t)}, ${day(ds).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})}${e.tm?' um '+esc(e.tm)+' Uhr':''}. Die Nachricht geht an alle, die das Familien-Topic abonniert haben.</small><button class="btn" onclick="reNow()">Jetzt an alle senden</button><small>Oder zu einem bestimmten Zeitpunkt:</small><input id="red" type="datetime-local" value="${v}"><button class="btn sec" onclick="reAt()">Für diesen Zeitpunkt planen</button><button class="btn sec" onclick="closeM()">Abbrechen</button></div>`)}
+const reMsg=()=>{const e=S.fe.find(x=>x.id==window.__re.id),d=day(window.__re.ds);return['📅 '+e.t,d.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})+(e.tm?' um '+e.tm+' Uhr':'')+(e.n?'. '+e.n:'')]};
+async function reNow(){if(!S.ft)return toast('Trag zuerst in ⚙️ das Familien-Topic ein.');const[t,m]=reMsg();closeM();toast(await ntfy(t,m,0,0,S.ft)?'An alle gesendet':'Fehlgeschlagen: '+lastErr)}
+function reAt(){if(!S.ft)return toast('Trag zuerst in ⚙️ das Familien-Topic ein.');const at=new Date($('#red').value).getTime();if(!at||at<Date.now()+1e4)return toast('Der Zeitpunkt muss in der Zukunft liegen.');const[t,m]=reMsg();S.remS.push({id:uid(),t,n:m,at,s:'wait',o:S.dev});closeM();save();sync();R();toast('Erinnerung für alle geplant, siehe Tab Erinnerungen')}
+function delFe(id){if(confirm('Termin für die ganze Familie löschen?')){S.fe=S.fe.filter(e=>e.id!=id);rFam();save()}}
+
+const lastW=n=>{const L=S.tl[n];if(!L)return'';const k=Object.keys(L).sort();if(!k.length)return'';const mx=Math.max(...k.map(d=>L[d])),lt=k.filter(d=>d<sel).pop();return' · '+(L[sel]?'Heute: '+kg(L[sel]):lt?'Zuletzt: '+kg(L[lt]):'')+' · Rekord: '+kg(mx)};
+function logW(kid,eid){const e=(S.wk.find(k=>k.id==kid)||{ex:[]}).ex.find(x=>x.id==eid);if(!e)return;window.__lw=e.n;const L=S.tl[e.n]||{},k=Object.keys(L).sort(),v=L[sel]||(k.length?L[k[k.length-1]]:'');
+ modal(`<h2>${esc(e.n)}</h2><div class="f"><small>${day(sel).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})}: Welches Gewicht hast du geschafft?</small><input id="lw" inputmode="decimal" placeholder="Gewicht in kg" value="${v}"><button class="btn" onclick="saveW()">Speichern</button>${L[sel]?`<button class="btn red" onclick="saveW(1)">Eintrag löschen</button>`:''}<button class="btn sec" onclick="closeM()">Abbrechen</button></div>`)}
+function saveW(del){const n=window.__lw,v=num($('#lw').value);S.tl[n]=S.tl[n]||{};if(del||!v)delete S.tl[n][sel];else S.tl[n][sel]=v;if(!Object.keys(S.tl[n]).length)delete S.tl[n];closeM();R();toast(del?'Eintrag gelöscht':'Gewicht gespeichert')}
+function progM(){const N=Object.keys(S.tl).filter(n=>Object.keys(S.tl[n]).length).sort((a,b)=>a.localeCompare(b,'de'));
+ const spark=v=>{if(v.length<2)return'';const mn=Math.min(...v),mx=Math.max(...v),r=mx-mn||1,pts=v.map((x,i)=>(i*(120/(v.length-1))).toFixed(1)+','+(28-(x-mn)/r*24).toFixed(1)).join(' ');return`<svg width="120" height="32" viewBox="0 0 120 32" style="flex:none"><polyline points="${pts}" fill="none" stroke="var(--ac)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`};
+ modal(`<h2>Mein Fortschritt</h2><div class="f"><small>Nur auf diesem Handy. Das Gewicht trägst du im Training bei jeder Übung mit ⚖️ ein.</small>${N.length?`<div class="card list">${N.map(n=>{const L=S.tl[n],k=Object.keys(L).sort(),v=k.map(d=>L[d]),f=v[0],l=v[v.length-1],dl=Math.round((l-f)*100)/100;return`<div class="it"><div class="gr1"><div class="t">${esc(n)}</div><small>Rekord ${kg(Math.max(...v))} · Zuletzt ${kg(l)}${v.length>1?' · '+(dl>0?'+':'')+String(dl).replace('.',',')+' kg seit Beginn':''}</small></div>${spark(v.slice(-12))}</div>`}).join('')}</div>`:'<p class="emp">Noch keine Gewichte eingetragen.</p>'}<button class="btn sec" onclick="closeM()">Schließen</button></div>`)}
+
+function wstats(){const o={};S.pp.forEach(p=>o[p]=[0,0]);HH().forEach(x=>{const p=ph(x);if(p&&o[p]){o[p][1]++;if(S.hd[x.id])o[p][0]++}});return o}
+function statsM(){const cur=WK(),mondayOf=w=>{const d=mon(day('2026-12-07'));d.setDate(d.getDate()+7*w);return d},fmt=d=>d.toLocaleDateString('de-DE',{day:'numeric',month:'numeric'});
+ const blk=(o,t)=>`<h3>${t}</h3><div class="card list">${Object.keys(o).filter(p=>S.pp.includes(p)).map(p=>{const[d,tt]=o[p],pr=tt?Math.round(d/tt*100):0;return`<div class="it"><div class="gr1"><div class="t"><i class="dot" style="background:${pc(p)}"></i>${esc(p)}</div><small>${d} von ${tt} erledigt (${pr} %)</small><div class="pg"><i style="width:${pr}%"></i></div></div></div>`}).join('')}</div>`;
+ const past=Object.keys(S.hs).map(Number).filter(w=>w<cur).sort((a,b)=>b-a).slice(0,5);
+ modal(`<h2>Wochenübersicht</h2><div class="f">${blk(wstats(),'Diese Woche (ab '+fmt(mondayOf(cur))+')')}${past.map(w=>blk(S.hs[w],'Woche ab '+fmt(mondayOf(w)))).join('')}<small>So viel hat jede Person von ihren Aufgaben abgehakt.</small><button class="btn sec" onclick="closeM()">Schließen</button></div>`)}
+
+function backup(){const d=Object.assign({},S);delete d.sy;delete d.dev;const name='Alltag_Sicherung_'+ymd(new Date())+'.json',f=new File([JSON.stringify(d)],name,{type:'application/json'});
+ if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:'Alltag Sicherung'}).catch(e=>{if(e.name!='AbortError')dl(f,name,'Sicherung gespeichert')});else dl(f,name,'Sicherung gespeichert')}
+function restoreF(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d||typeof d!='object'||!d.lists)throw 0;
+  if(!confirm('Alle Daten auf diesem Handy werden durch die Sicherung ersetzt.'+(syn()?' Der Familien-Sync ist aktiv: gemeinsame Daten (Einkauf, Haushalt, Kalender) werden dann auch bei allen anderen überschrieben.':'')+' Fortfahren?'))return;
+  const keep={sy:S.sy,dev:S.dev};Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,d,keep);localStorage.setItem(K,JSON.stringify(S));location.reload()}catch(e){toast('Diese Datei ist keine gültige Sicherung.')}};r.readAsText(f)}
+
 /* Familien-Sync (Firebase Firestore, REST) */
-const SH=['lists','mk','pp','hh','hd','hv','hw','remS','ft'],shSnap=()=>JSON.stringify(SH.map(k=>S[k])),syn=()=>S.sy&&S.sy.on?S.sy:null;
+const SH=['lists','mk','pp','hh','hd','hv','hw','remS','ft','fe','mn','hs'],shSnap=()=>JSON.stringify(SH.map(k=>S[k])),syn=()=>S.sy&&S.sy.on?S.sy:null;
 let _last=shSnap(),_pt,_busy=0;
 const fsU=c=>`https://firestore.googleapis.com/v1/projects/${encodeURIComponent(c.p)}/databases/(default)/documents/families/${encodeURIComponent(c.c)}`;
 const syMsg=(ok,t)=>{if(S.sy){S.sy.st=ok?'✅ Verbunden, zuletzt '+new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}):'⚠️ '+t;localStorage.setItem(K,JSON.stringify(S))}};
@@ -418,6 +488,7 @@ function syOff(){if(!confirm('Synchronisierung auf diesem Handy beenden? Die Dat
 /* Einstellungen */
 function settings(){modal(`<h2>Einstellungen</h2><div class="f"><small>Dein ntfy.sh-Topic (dasselbe, das du in der ntfy-App abonniert hast)</small><input id="tp" value="${esc(S.topic)}" placeholder="z. B. alltag-lena-8f3k2" autocapitalize="off" autocorrect="off" spellcheck="false">
 <button class="btn" onclick="setTopic();closeM();R();toast('Einstellungen gespeichert')">Speichern</button>
+<h3>Datensicherung</h3><small>Sichert alle Daten dieses Handys in einer Datei. Mit der Datei kannst du sie später wiederherstellen.</small><button class="btn sec" onclick="backup()">Daten sichern</button><label class="btn sec" style="text-align:center;display:block">Daten wiederherstellen<input type="file" accept=".json,application/json" hidden onchange="restoreF(this)"></label>
 <h3>Familien-Sync</h3>${syn()?`<small>${esc(S.sy.st||'Verbunden')}<br>Code: ${esc(S.sy.c)}</small><small>Für Erinnerungen „für alle“: Denkt euch ein gemeinsames ntfy-Topic aus (lang, wie dein eigenes) und abonniert es alle in der ntfy-App.</small><input id="ftp" value="${esc(S.ft||'')}" placeholder="Familien-Topic" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="btn sec" onclick="setFt()">Familien-Topic speichern</button><button class="btn sec" onclick="testF()">Test an die ganze Familie senden</button><button class="btn sec" onclick="syPull().then(()=>settings())">Jetzt abgleichen</button><button class="btn red" onclick="syOff()">Sync auf diesem Handy beenden</button>`:`<small>Gemeinsam genutzt werden Einkauf, Haushalt, Personen und Erinnerungen „für alle“. Training und Erinnerungen „nur für mich“ bleiben privat auf diesem Handy.</small><input id="fp" placeholder="Firebase-Projekt-ID" autocapitalize="off" autocorrect="off" spellcheck="false"><input id="fk" placeholder="Firebase-API-Key" autocapitalize="off" autocorrect="off" spellcheck="false"><input id="fc" placeholder="Familien-Code (selbst ausgedacht, lang)" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="btn sec" onclick="syConnect()">Verbinden</button>`}<button class="btn sec" onclick="testN()">Test-Benachrichtigung senden</button><button class="btn sec" onclick="testD()">Test-Erinnerung in 1 Minute</button><button class="btn sec" onclick="closeM()">Schließen</button><small style="text-align:center">App-Version ${VER}</small></div>`)}
 function setTopic(){S.topic=$('#tp').value.trim().replace(/^https?:\/\/ntfy\.sh\//,'');save();sync()}
 async function testD(){setTopic();if(await ntfy('Test-Erinnerung ⏰','Diese Nachricht war für in 1 Minute geplant. Die Erinnerungen funktionieren.',Math.floor(Date.now()/1e3)+60))toast('Geplant – in 1 Minute kommt die Push');else toast('Fehlgeschlagen: '+lastErr)}
