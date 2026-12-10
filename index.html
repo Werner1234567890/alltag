@@ -79,7 +79,7 @@ h2{margin:4px 0 14px;font-size:22px}
 <div id="mod" class="mod"><div class="sheet" id="sh"></div></div>
 <div id="toast"></div>
 <script>
-const VER=22;
+const VER=23;
 (async()=>{try{if(location.protocol=='file:')return;const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});if(!r.ok)return;const h=await r.text(),m=h.match(/const VER=(\d+);/);if(m&&+m[1]>VER&&!sessionStorage.getItem('upd'+m[1])){sessionStorage.setItem('upd'+m[1],1);location.replace(location.pathname+'?v='+m[1])}}catch(e){}})();
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],K='alltag-v1';
 let S=Object.assign({shop:[],wk:[],done:{},hh:[],hd:{},rem:[],topic:''},JSON.parse(localStorage.getItem(K)||'{}'));
@@ -223,7 +223,7 @@ ${S.pp.length?`<div class="card f"><small>Wer bist du? Abhaken kannst du nur dei
 <select id="hp"><option value="">Niemand zugeteilt</option>${S.pp.map(p=>`<option${p==S.hf?' selected':''}>${esc(p)}</option>`).join('')}</select>
 <div class="days"><label><input type="radio" name="ht" value="w" checked><span>Wöchentlich</span></label><label><input type="radio" name="ht" value="o"><span>Einmalig</span></label></div><label class="tg"><input type="checkbox" id="hany">Jeder darf diese Aufgabe abhaken</label><button class="btn" onclick="addHH()">Hinzufügen</button></div>
 ${n?`<div class="card"><small>Diese Woche erledigt: ${dn} von ${n}</small><div class="pg"><i style="width:${dn/n*100}%"></i></div></div>`:''}
-${WDL.map((d,i)=>{const T=F.filter(x=>x.day==i);return`<h3>${d}${i==td?' (heute)':''}</h3>`+(T.length?`<div class="card list">${T.map(x=>`<div class="it${S.hd[x.id]?' dn':''}" onclick="tgH('${x.id}')"${can(x)?'':' style="opacity:.6"'}><span class="ck"></span><div class="gr1"><div class="t">${esc(x.n)}</div><small>${ph(x)?`<i class="dot" style="background:${pc(ph(x))}"></i>${esc(ph(x))}${x.rot?' ↻':''}${x.base?' – eigenes Zimmer':''}`:'Niemand zugeteilt'}${x.t=='o'?' – einmalig':''}</small></div><button class="x" aria-label="Löschen" onclick="event.stopPropagation();${x.base?`delEa('${x.base}')`:`del('hh','${x.id}')`}">×</button></div>`).join('')}</div>`:'<div class="card"><small>Keine Aufgaben</small></div>')}).join('')}
+${WDL.map((d,i)=>{const T=F.filter(x=>x.day==i);return`<h3>${d}${i==td?' (heute)':''}</h3>`+(T.length?`<div class="card list">${T.map(x=>`<div class="it${S.hd[x.id]?' dn':''}" onclick="tgH('${x.id}')"${can(x)?'':' style="opacity:.6"'}><span class="ck"></span><div class="gr1"><div class="t">${esc(x.n)}</div><small>${ph(x)?`<i class="dot" style="background:${pc(ph(x))}"></i>${esc(ph(x))}${x.rot?' ↻':''}${x.ea?' – eigenes Zimmer':''}`:'Niemand zugeteilt'}${x.t=='o'?' – einmalig':''}</small></div><button class="x" aria-label="Löschen" onclick="event.stopPropagation();${x.base?`delEa('${x.base}')`:`del('hh','${x.id}')`}">×</button></div>`).join('')}</div>`:'<div class="card"><small>Keine Aufgaben</small></div>')}).join('')}
 ${S.hh.length?'<button class="btn sec" onclick="newWeek()">Neue Woche starten</button>':''}`}
 function haT(){$('#hnw').hidden=$('#ha').value!='__n'}
 function hSet(a){$$('#hdys input').forEach(i=>i.checked=a.includes(+i.value))}
@@ -244,19 +244,19 @@ function delP(i){const p=S.pp[i];S.pp.splice(i,1);S.hh.forEach(x=>{if(x.p==p)x.p
 
 /* Wechselplan: faire Verteilung, jede Woche andere Person */
 const mod=(a,n)=>((a%n)+n)%n,WK=()=>Math.round((mon(new Date())-mon(day('2026-12-07')))/6048e5);
-const RC0=1,RC={c:{days:[5],list:['Erdgeschoss saugen','Ersten Stock saugen','Bad unten putzen','Bad oben putzen','Einkaufen gehen']},e:{days:[5],list:['Zimmer saugen','Zimmer abstauben']},d:{days:[0,1,2,3,4,5,6],list:['Abendessen kochen','Mit Wanja spazieren gehen','Wäsche aufhängen','Wäsche zusammenlegen','Wäsche waschen (1–2 Maschinen)']}};
-const HH=()=>S.hh.flatMap(x=>x.rot=='e'?(S.pp.length?S.pp.map((q,i)=>Object.assign({},x,{id:x.id+'|'+i,base:x.id,rot:undefined,p:q})):[Object.assign({},x,{id:x.id+'|x',base:x.id,rot:undefined,p:''})]):[x]);
+const RC0=1,RC={c:{days:[5],list:['Erdgeschoss saugen','Ersten Stock saugen','Bad unten putzen','Bad oben putzen','Einkaufen gehen']},e:{days:[5],list:['Zimmer saugen','Zimmer abstauben']},d:{days:[0,1,2,3,4,5,6],list:['Abendessen kochen','Mit Wanja spazieren gehen','Wäsche machen'],cnt:{'Wäsche machen':2}}};
+const HH=()=>S.hh.flatMap(x=>x.rot=='e'?(S.pp.length?S.pp.map((q,i)=>Object.assign({},x,{id:x.id+'|'+i,base:x.id,ea:1,rot:undefined,p:q})):[Object.assign({},x,{id:x.id+'|x',base:x.id,ea:1,rot:undefined,p:''})]):x.rot=='d'&&x.cnt>1&&S.pp.length?Array.from({length:x.cnt},(_,j)=>Object.assign({},x,{id:x.id+'|'+j,base:x.id,rot:undefined,p:S.pp[mod(x.idx+7*WK()+x.day+j,S.pp.length)]})):[x]);
 function delEa(b){if(confirm('Aufgabe für alle Personen entfernen?')){S.hh=S.hh.filter(y=>y.id!=b);reidx();R()}}
 const ph=x=>x.rot?(S.pp.length?S.pp[mod(x.idx+(x.rot=='d'?7*WK()+x.day:WK()),S.pp.length)]:''):x.p;
-const mkRot=(n,c,i)=>RC[c].days.map(d=>({id:uid(),n,day:d,p:'',t:'w',rot:c,idx:i}));
+const mkRot=(n,c,i,k)=>RC[c].days.map(d=>({id:uid(),n,day:d,p:'',t:'w',rot:c,idx:i,cnt:k||(RC[c].cnt||{})[n]||1}));
 const rotG=c=>[...new Map(S.hh.filter(x=>x.rot==c).map(x=>[x.n,x])).values()].sort((a,b)=>a.idx-b.idx);
-function wplan(){const n=S.pp.length,k=WK(),who=(x,o)=>n?S.pp[mod(x.idx+(x.rot=='d'?7*k+wdx(new Date()):k)+o,n)]:'–';
+function wplan(){const n=S.pp.length,k=WK(),who=(x,o)=>n?Array.from({length:x.cnt||1},(_,j)=>S.pp[mod(x.idx+(x.rot=='d'?7*k+wdx(new Date()):k)+o+j,n)]).join(' & '):'–';
  const grp=(c,t)=>`<h3>${t}</h3>${rotG(c).length?`<div class="card list">${rotG(c).map(x=>`<div class="it"><div class="gr1">${esc(x.n)}<small>${c=='e'?'Jede Person für das eigene Zimmer':(x.rot=='d'?'Heute: '+esc(who(x,0))+'<br>Morgen: '+esc(who(x,1)):'Diese Woche: '+esc(who(x,0))+'<br>Nächste Woche: '+esc(who(x,1)))}</small></div><button class="x" aria-label="Aus Wechselplan entfernen" onclick="delRot('${c}',${x.idx})">×</button></div>`).join('')}</div>`:'<div class="card"><small>Keine Aufgaben</small></div>'}`;
  modal(`<h2>Wechselplan</h2><div class="f"><small>${n?'Samstags wechseln die Aufgaben jede Woche, die täglichen Aufgaben jeden Tag. Gerechnet wird mit den Personen aus „👥 Personen“.':'Lege zuerst unter „👥 Personen“ die Personen an.'}</small>${grp('c','Samstags (im Wechsel)')}${grp('e','Samstags (jeder selbst)')}${grp('d','Täglich (jeden Tag wechselnd)')}
-<input id="rn2" placeholder="Neue Aufgabe im Wechsel"><div class="days"><label><input type="radio" name="rc" value="c" checked><span>Samstags</span></label><label><input type="radio" name="rc" value="e"><span>Jeder selbst</span></label><label><input type="radio" name="rc" value="d"><span>Täglich</span></label></div><button class="btn" onclick="addRot()">Zum Wechselplan hinzufügen</button><button class="btn sec" onclick="closeM()">Fertig</button></div>`)}
-function reidx(){['c','d','e'].forEach(c=>rotG(c).forEach((x,i)=>S.hh.forEach(y=>{if(y.rot==c&&y.n==x.n)y.idx=i})))}
+<input id="rn2" placeholder="Neue Aufgabe im Wechsel"><div class="days"><label><input type="radio" name="rc" value="c" checked><span>Samstags</span></label><label><input type="radio" name="rc" value="e"><span>Jeder selbst</span></label><label><input type="radio" name="rc" value="d"><span>Täglich</span></label></div><select id="rp"><option value="1">1 Person pro Tag</option><option value="2">2 Personen pro Tag (nur „Täglich“)</option><option value="3">3 Personen pro Tag (nur „Täglich“)</option></select><button class="btn" onclick="addRot()">Zum Wechselplan hinzufügen</button><button class="btn sec" onclick="closeM()">Fertig</button></div>`)}
+function reidx(){['c','d','e'].forEach(c=>{let o=0;rotG(c).forEach(x=>{const k=x.cnt||1,nm=x.n;S.hh.forEach(y=>{if(y.rot==c&&y.n==nm)y.idx=o});o+=k})})}
 function delRot(c,i){const x=rotG(c).find(y=>y.idx==i);if(!x)return;S.hh=S.hh.filter(y=>!(y.rot==c&&y.n==x.n));reidx();R();wplan()}
-function addRot(){const n=$('#rn2').value.trim(),c=$('input[name=rc]:checked').value;if(!n)return $('#rn2').focus();if(rotG(c).some(x=>x.n==n))return toast('Diese Aufgabe gibt es schon.');S.hh.push(...mkRot(n,c,rotG(c).length));R();wplan()}
+function addRot(){const n=$('#rn2').value.trim(),c=$('input[name=rc]:checked').value;if(!n)return $('#rn2').focus();if(rotG(c).some(x=>x.n==n))return toast('Diese Aufgabe gibt es schon.');S.hh.push(...mkRot(n,c,rotG(c).length,c=='d'?+$('#rp').value:1));reidx();R();wplan()}
 function chkWeek(){const k=WK();if(S.hw===undefined){S.hw=k;save();return}
  if(S.hw!=k){S.hh=S.hh.filter(x=>!(x.t=='o'&&S.hd[x.id]));S.hd={};S.hw=k;save();if(tab==2)R();toast('Neue Woche: Aufgaben wurden neu verteilt')}}
 if(!S.seed3){S.seed3=1;S.seed4=1;const nm=[...RC.c.list,...RC.d.list,...RC.e.list];S.hh=S.hh.filter(x=>x.rot||!nm.includes(x.n));
@@ -266,6 +266,8 @@ if(!S.seed4){S.seed4=1;S.hh=S.hh.filter(x=>!(x.rot=='c'&&RC.e.list.includes(x.n)
  RC.e.list.forEach((n,i)=>{if(!rotG('e').some(x=>x.n==n))S.hh.push(...mkRot(n,'e',i))});reidx()}
 if(!S.seed5){S.seed5=1;S.hh=S.hh.filter(x=>x.rot!='d');RC.d.list.forEach((n,i)=>S.hh.push(...mkRot(n,'d',i)));reidx();
  S.hv=S.hv.filter(t=>!['Frühstück machen','Mittagessen machen','Abendessen machen'].includes(t));RC.d.list.forEach(t=>{if(!S.hv.includes(t))S.hv.push(t)})}
+if(!S.seed6){S.seed6=1;S.hh=S.hh.filter(x=>x.rot!='d');RC.d.list.forEach((n,i)=>S.hh.push(...mkRot(n,'d',i)));reidx();
+ S.hv=S.hv.filter(t=>!['Wäsche aufhängen','Wäsche zusammenlegen','Wäsche waschen (1–2 Maschinen)'].includes(t));RC.d.list.forEach(t=>{if(!S.hv.includes(t))S.hv.push(t)})}
 document.addEventListener('visibilitychange',()=>document.hidden||chkWeek());
 
 /* PDF-Wochenplan zum Teilen (z. B. WhatsApp) */
@@ -280,7 +282,7 @@ function mkPdf(J){const enc=new TextEncoder(),parts=[],offs=[];let off=0;
  push(x+'trailer\n<</Size '+T+'/Root 1 0 R>>\nstartxref\n'+xo+'\n%%EOF');return new Blob(parts,{type:'application/pdf'})}
 function pdfPlan(off){if(!S.pp.length)return toast('Lege zuerst unter „Personen“ die Personen an.');
  const n=S.pp.length,k=WK()+off,W=1240,H=1754,M=60,F='-apple-system,Helvetica,Arial,sans-serif',pages=[];let c,x,y;
- const who=(t,d)=>S.pp[mod(t.idx+(t.rot=='d'?7*k+d:k),n)];
+ const who=(t,d,j)=>S.pp[mod(t.idx+(t.rot=='d'?7*k+d:k)+(j||0),n)],whos=(t,d)=>Array.from({length:t.cnt||1},(_,j)=>who(t,d,j));
  const dT=rotG('d'),cT=rotG('c'),eT=rotG('e'),oth=S.hh.filter(t=>!t.rot&&(t.t!='o'||off==0));
  const m0=mon(new Date());m0.setDate(m0.getDate()+7*off);const m1=new Date(m0);m1.setDate(m1.getDate()+6);
  const fd=(d,y)=>d.toLocaleDateString('de-DE',y?{day:'numeric',month:'numeric',year:'numeric'}:{day:'numeric',month:'numeric'});
@@ -299,9 +301,10 @@ function pdfPlan(off){if(!S.pp.length)return toast('Lege zuerst unter „Persone
   x.fillStyle=DK;x.fillRect(M,y,W-2*M,3);y+=14;
   WDL.forEach((d,di)=>{const dd=new Date(m0);dd.setDate(dd.getDate()+di);
    x.fillStyle=INK;x.font='700 32px '+F;x.fillText(d.slice(0,2),M+8,y+RH/2-2);x.fillStyle=MU;x.font='400 24px '+F;x.fillText(fd(dd),M+8,y+RH/2+28);
-   dT.forEach((t,i)=>{const q=who(t,di),X=M+TW+i*CW+G/2;x.globalAlpha=.22;x.fillStyle=col(q);rr(X,y+G/2,CW-G,RH-G,16);x.fill();x.globalAlpha=1;
-    x.fillStyle=col(q);rr(X+14,y+G/2+18,7,RH-G-36,3.5);x.fill();
-    x.fillStyle=INK;x.font='600 '+(cn>5?27:31)+'px '+F;let tx=q;while(x.measureText(tx).width>CW-60&&tx.length>2)tx=tx.slice(0,-1);x.fillText(tx,X+34,y+RH/2+11)});
+   dT.forEach((t,i)=>{const qs=whos(t,di),X=M+TW+i*CW+G/2,m=qs.length,hh2=(RH-G)/m;
+    qs.forEach((q,j)=>{const Y=y+G/2+j*hh2,gp=m>1?2:0;x.globalAlpha=.22;x.fillStyle=col(q);rr(X,Y+gp/2,CW-G,hh2-gp,m>1?12:16);x.fill();x.globalAlpha=1;
+     x.fillStyle=col(q);rr(X+14,Y+hh2*.22,7,hh2*.56,3.5);x.fill();
+     x.fillStyle=INK;x.font='600 '+(m>1?26:cn>5?27:31)+'px '+F;let tx=q;while(x.measureText(tx).width>CW-60&&tx.length>2)tx=tx.slice(0,-1);x.fillText(tx,X+34,Y+hh2/2+(m>1?9:11))})});
    y+=RH});
   y+=24;x.font='500 26px '+F;let lx=M;S.pp.forEach(q=>{const w=x.measureText(q).width+56;if(lx+w>W-M){lx=M;y+=48}x.globalAlpha=.22;x.fillStyle=col(q);rr(lx,y,w,40,20);x.fill();x.globalAlpha=1;x.fillStyle=col(q);x.beginPath();x.arc(lx+20,y+20,7,0,7);x.fill();x.fillStyle=INK;x.fillText(q,lx+36,y+28);lx+=w+12});y+=82}
  const box=(h,fn)=>{if(y+h>H-M-30)np();x.fillStyle='#f4f5f7';rr(M,y,W-2*M,h,26);x.fill();fn(y);y+=h+24};
