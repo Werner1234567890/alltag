@@ -175,10 +175,11 @@ function rRem(){const now=Date.now(),L=[...S.rem].sort((a,b)=>a.at-b.at);
 async function addRem(){const t=$('#rt').value.trim(),n=$('#rn').value.trim(),v=$('#rd').value;
  if(!t||!v)return toast('Gib Titel, Datum und Uhrzeit an.');
  const at=new Date(v).getTime();if(at<Date.now()+1e4)return toast('Der Zeitpunkt muss in der Zukunft liegen.');
- const x={id:uid(),t,n,at,s:'wait'};S.cal=$('#rc').checked;if(S.cal)cal(x);
+ const x={id:uid(),t,n,at,s:'wait'};S.cal=$('#rc').checked;
  if(at-Date.now()<=D3){const b=$('#rb');b.disabled=true;b.textContent='Wird geplant …';x.s=await ntfy(t,n||t,Math.floor(at/1e3))?'sent':'err';x.e=lastErr}
  S.rem.push(x);R();
- if(x.s=='sent')toast('✓ Erinnerung geplant für '+fdt(at));else if(x.s=='wait')toast(S.topic?'✓ Gespeichert – der Push wird 3 Tage vorher automatisch geplant':'✓ Gespeichert')}
+ if(x.s=='sent')toast('✓ Erinnerung geplant für '+fdt(at));else if(x.s=='wait')toast(S.topic?'✓ Gespeichert – der Push wird 3 Tage vorher automatisch geplant':'✓ Gespeichert')
+ if(S.cal)modal(`<h2>${x.s=='sent'?'✓ Push geplant':x.s=='wait'?'✓ Gespeichert':'⚠️ Push nicht gesendet'}</h2><div class="f"><small>${esc(x.t)} – ${fdt(at)}</small><button class="btn" onclick="closeM();cal(S.rem.find(r=>r.id=='${x.id}'))">Im iPhone-Kalender eintragen</button><button class="btn sec" onclick="closeM()">Fertig</button></div>`)}
 async function sync(){if(!S.topic)return;let ch=0;
  for(const x of S.rem){const s=st(x),d=x.at-Date.now();
   if((s=='wait'||s=='err')&&d>1e4&&d<=D3){x.s=await ntfy(x.t,x.n||x.t,Math.floor(x.at/1e3),1)?'sent':'err';x.e=lastErr;ch=1}
@@ -197,7 +198,7 @@ async function ntfy(title,msg,at,q){lastErr='';if(!S.topic){lastErr='kein Topic'
 
 /* Einstellungen */
 function settings(){modal(`<h2>Einstellungen</h2><div class="f"><small>Dein ntfy.sh-Topic (dasselbe, das du in der ntfy-App abonniert hast)</small><input id="tp" value="${esc(S.topic)}" placeholder="z. B. alltag-lena-8f3k2" autocapitalize="off" autocorrect="off" spellcheck="false">
-<button class="btn" onclick="setTopic();closeM();R();toast('Einstellungen gespeichert')">Speichern</button><button class="btn sec" onclick="testN()">Test-Benachrichtigung senden</button><button class="btn sec" onclick="closeM()">Schließen</button><small style="text-align:center">App-Version 3</small></div>`)}
+<button class="btn" onclick="setTopic();closeM();R();toast('Einstellungen gespeichert')">Speichern</button><button class="btn sec" onclick="testN()">Test-Benachrichtigung senden</button><button class="btn sec" onclick="closeM()">Schließen</button><small style="text-align:center">App-Version 4</small></div>`)}
 function setTopic(){S.topic=$('#tp').value.trim().replace(/^https?:\/\/ntfy\.sh\//,'');save();sync()}
 async function testN(){setTopic();if(await ntfy('Test ✅','Die Verbindung zu deiner Alltag-App funktioniert.'))toast('Test gesendet – schau aufs iPhone')}
 
