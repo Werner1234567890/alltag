@@ -71,16 +71,17 @@ h2{margin:4px 0 14px;font-size:22px}
 <header><h1>Einkauf</h1><button class="gear" onclick="settings()" aria-label="Einstellungen">⚙️</button></header>
 <main id="m"></main>
 <nav>
-<button onclick="go(0)"><span>🛒</span>Einkauf</button>
-<button onclick="go(1)"><span>🏋️</span>Training</button>
-<button onclick="go(2)"><span>🧹</span>Haushalt</button>
-<button onclick="go(3)"><span>🔔</span>Erinnerungen</button>
-<button onclick="go(4)"><span>👨‍👩‍👧‍👦</span>Familie</button>
+<button data-i="0" onclick="go(0)"><span>🛒</span>Einkauf</button>
+<button data-i="1" onclick="go(1)"><span>🏋️</span>Training</button>
+<button data-i="2" onclick="go(2)"><span>🧹</span>Haushalt</button>
+<button data-i="5" onclick="go(5)"><span>✅</span>Heute</button>
+<button data-i="3" onclick="go(3)"><span>🔔</span>Erinnern</button>
+<button data-i="4" onclick="go(4)"><span>👨‍👩‍👧‍👦</span>Familie</button>
 </nav>
 <div id="mod" class="mod"><div class="sheet" id="sh"></div></div>
 <div id="toast"></div>
 <script>
-const VER=28;
+const VER=29;
 (async()=>{try{if(location.protocol=='file:')return;const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});if(!r.ok)return;const h=await r.text(),m=h.match(/const VER=(\d+);/);if(m&&+m[1]>VER&&!sessionStorage.getItem('upd'+m[1])){sessionStorage.setItem('upd'+m[1],1);location.replace(location.pathname+'?v='+m[1])}}catch(e){}})();
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],K='alltag-v1';
 let S=Object.assign({shop:[],wk:[],done:{},hh:[],hd:{},rem:[],topic:''},JSON.parse(localStorage.getItem(K)||'{}'));
@@ -100,10 +101,10 @@ function modal(h){$('#sh').innerHTML=h;$('#mod').classList.add('on')}
 function closeM(){$('#mod').classList.remove('on')}
 $('#mod').onclick=e=>{if(e.target.id=='mod')closeM()};
 
-const TT=['Einkauf','Training','Haushalt','Erinnerungen','Familie'];
-let tab=Math.min(+localStorage.getItem(K+'t')||0,4);
-function go(i){tab=i;localStorage.setItem(K+'t',i);$$('nav button').forEach((b,j)=>b.classList.toggle('on',j==i));$('h1').textContent=TT[i];scrollTo(0,0);R()}
-function R(){[rShop,rTrain,rHH,rRem,rFam][tab]();save()}
+const TT=['Einkauf','Training','Haushalt','Erinnerungen','Familie','Heute'];
+let tab=Math.min(+localStorage.getItem(K+'t')||0,5);
+function go(i){tab=i;localStorage.setItem(K+'t',i);$$('nav button').forEach(b=>b.classList.toggle('on',+b.dataset.i==i));$('h1').textContent=TT[i];scrollTo(0,0);R()}
+function R(){[rShop,rTrain,rHH,rRem,rFam,rToday][tab]();save()}
 function del(k,id){S[k]=S[k].filter(x=>x.id!=id);R()}
 
 /* Daten-Migration */
@@ -237,7 +238,19 @@ function addV(){const n=$('#vn').value.trim();if(n&&!S.hv.includes(n))S.hv.push(
 function delV(i){S.hv.splice(i,1);R();vorl()}
 const me=()=>S.pp.includes(S.me)?S.me:'';
 const can=x=>!!x.any||!S.pp.length||!ph(x)||ph(x)==me();
-function tgH(id){const x=HH().find(y=>y.id==id)||{};if(S.pp.length&&!x.any&&ph(x)&&!me())return toast('Wähle oben aus, wer du bist.');if(!can(x))return toast('Diese Aufgabe kann nur '+ph(x)+' abhaken.');S.hd[id]?delete S.hd[id]:S.hd[id]=1;S.hs[WK()]=wstats();R()}
+function tgH(id){const x=HH().find(y=>y.id==id)||{};if(S.pp.length&&!x.any&&ph(x)&&!me())return toast('Wähle oben aus, wer du bist.');if(!can(x))return toast('Diese Aufgabe kann nur '+ph(x)+' abhaken.');S.hd[id]?delete S.hd[id]:S.hd[id]={t:Date.now(),by:me()};S.hs[WK()]=wstats();R()}
+function rToday(){const td=wdx(new Date()),A=HH(),T=A.filter(x=>x.day==td),L=A.filter(x=>x.day<td&&!S.hd[x.id]),hm=t=>new Date(t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+ const info=x=>{const h=S.hd[x.id],o=ph(x);let t=o?`<i class="dot" style="background:${pc(o)}"></i>${esc(o)}`:'Niemand zugeteilt';
+  if(h&&typeof h=='object'&&h.t){const d=new Date(h.t),same=ymd(d)==ymd(new Date());t+=` · erledigt${h.by&&h.by!=o?' von '+esc(h.by):''} ${same?'um '+hm(h.t):WD[wdx(d)]+' '+hm(h.t)}`}else if(h)t+=' · erledigt';return t};
+ const row=(x,late)=>`<div class="it${S.hd[x.id]?' dn':''}" onclick="tgH('${x.id}')"${can(x)?'':' style="opacity:.6"'}><span class="ck"></span><div class="gr1"><div class="t">${esc(x.n)}</div><small>${late?WDL[x.day]+' · ':''}${info(x)}</small></div></div>`;
+ const open=T.filter(x=>!S.hd[x.id]),done=T.filter(x=>S.hd[x.id]).sort((a,b)=>((S.hd[b.id]||{}).t||0)-((S.hd[a.id]||{}).t||0));
+ const per=S.pp.map(p=>{const m=T.filter(x=>ph(x)==p),o=m.filter(x=>!S.hd[x.id]).length;return m.length?`<div class="it"><div class="gr1"><div class="t"><i class="dot" style="background:${pc(p)}"></i>${esc(p)}</div><small>${m.map(x=>(S.hd[x.id]?'✅ ':'⏳ ')+esc(x.n)).join(' · ')}</small></div><strong style="color:${o?'var(--mu)':'#34c759'}">${o?o+' offen':'fertig'}</strong></div>`:''}).join('');
+ $('#m').innerHTML=`<div class="card"><small>${new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})}</small><div class="t" style="font-weight:600;margin:4px 0">${T.length?done.length+' von '+T.length+' Aufgaben heute erledigt':'Heute keine Aufgaben'}</div>${T.length?`<div class="pg"><i style="width:${done.length/T.length*100}%"></i></div>`:''}</div>
+${per?`<h3>Wer macht was heute</h3><div class="card list">${per}</div>`:''}
+<h3>Noch offen heute (${open.length})</h3>${open.length?`<div class="card list">${open.map(x=>row(x)).join('')}</div>`:'<div class="card"><small>Alles erledigt 🎉</small></div>'}
+${L.length?`<h3>Noch offen von früheren Tagen (${L.length})</h3><div class="card list">${L.map(x=>row(x,1)).join('')}</div>`:''}
+<h3>Heute erledigt (${done.length})</h3>${done.length?`<div class="card list">${done.map(x=>row(x)).join('')}</div>`:'<div class="card"><small>Noch nichts erledigt.</small></div>'}
+<small style="margin:0 4px">Abhaken kannst du nur deine eigenen Aufgaben. Wer wann abgehakt hat, siehst du hier, sobald die Familie synchronisiert ist.</small>`}
 function newWeek(){if(confirm('Neue Woche starten? Alle Häkchen werden zurückgesetzt, erledigte einmalige Aufgaben entfernt.')){S.hh=S.hh.filter(x=>!(x.t=='o'&&S.hd[x.id]));S.hd={};S.hw=WK();R();toast('Neue Woche gestartet')}}
 function persons(){modal(`<h2>Personen</h2><div class="f">${S.pp.length?`<div class="card list">${S.pp.map((p,i)=>`<div class="it"><i class="dot" style="background:${pc(p)}"></i><div class="gr1">${esc(p)}</div><button class="x" aria-label="Entfernen" onclick="delP(${i})">×</button></div>`).join('')}</div>`:''}<input id="pn" placeholder="Name"><button class="btn" onclick="addP()">Person hinzufügen</button><button class="btn sec" onclick="closeM()">Fertig</button></div>`)}
 function addP(){const n=$('#pn').value.trim();if(n&&!S.pp.includes(n))S.pp.push(n);R();persons()}
@@ -273,7 +286,7 @@ function reidx(){['c','d','e'].forEach(c=>{let o=0;rotG(c).forEach(x=>{const k=x
 function delRot(c,i){const x=rotG(c).find(y=>y.idx==i);if(!x)return;S.hh=S.hh.filter(y=>!(y.rot==c&&y.n==x.n));reidx();R();wplan()}
 function addRot(){const n=$('#rn2').value.trim(),c=$('input[name=rc]:checked').value;if(!n)return $('#rn2').focus();if(rotG(c).some(x=>x.n==n))return toast('Diese Aufgabe gibt es schon.');S.hh.push(...mkRot(n,c,rotG(c).length,c=='d'?+$('#rp').value:1));reidx();R();wplan()}
 function chkWeek(){const k=WK();if(S.hw===undefined){S.hw=k;save();return}
- if(S.hw!=k){S.hh=S.hh.filter(x=>!(x.t=='o'&&S.hd[x.id]));S.hd={};S.hw=k;save();if(tab==2)R();toast('Neue Woche: Aufgaben wurden neu verteilt')}}
+ if(S.hw!=k){S.hh=S.hh.filter(x=>!(x.t=='o'&&S.hd[x.id]));S.hd={};S.hw=k;save();if(tab==2||tab==5)R();toast('Neue Woche: Aufgaben wurden neu verteilt')}}
 if(!S.seed3){S.seed3=1;S.seed4=1;const nm=[...RC.c.list,...RC.d.list,...RC.e.list];S.hh=S.hh.filter(x=>x.rot||!nm.includes(x.n));
  ['c','d','e'].forEach(c=>RC[c].list.forEach((n,i)=>S.hh.push(...mkRot(n,c,i))));
  if(!S.hv.includes('Zimmer abstauben'))S.hv.push('Zimmer abstauben');S.hw=WK()}
