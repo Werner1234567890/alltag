@@ -81,7 +81,7 @@ h2{margin:4px 0 14px;font-size:22px}
 <div id="mod" class="mod"><div class="sheet" id="sh"></div></div>
 <div id="toast"></div>
 <script>
-const VER=29;
+const VER=30;
 (async()=>{try{if(location.protocol=='file:')return;const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});if(!r.ok)return;const h=await r.text(),m=h.match(/const VER=(\d+);/);if(m&&+m[1]>VER&&!sessionStorage.getItem('upd'+m[1])){sessionStorage.setItem('upd'+m[1],1);location.replace(location.pathname+'?v='+m[1])}}catch(e){}})();
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],K='alltag-v1';
 let S=Object.assign({shop:[],wk:[],done:{},hh:[],hd:{},rem:[],topic:''},JSON.parse(localStorage.getItem(K)||'{}'));
@@ -238,19 +238,19 @@ function addV(){const n=$('#vn').value.trim();if(n&&!S.hv.includes(n))S.hv.push(
 function delV(i){S.hv.splice(i,1);R();vorl()}
 const me=()=>S.pp.includes(S.me)?S.me:'';
 const can=x=>!!x.any||!S.pp.length||!ph(x)||ph(x)==me();
-function tgH(id){const x=HH().find(y=>y.id==id)||{};if(S.pp.length&&!x.any&&ph(x)&&!me())return toast('Wähle oben aus, wer du bist.');if(!can(x))return toast('Diese Aufgabe kann nur '+ph(x)+' abhaken.');S.hd[id]?delete S.hd[id]:S.hd[id]={t:Date.now(),by:me()};S.hs[WK()]=wstats();R()}
+function tgH(id,free){const x=HH().find(y=>y.id==id)||{};if(free&&S.pp.length&&!me())return toast('Wähle oben aus, wer du bist.');if(!free&&S.pp.length&&!x.any&&ph(x)&&!me())return toast('Wähle oben aus, wer du bist.');if(!free&&!can(x))return toast('Diese Aufgabe kann nur '+ph(x)+' abhaken.');S.hd[id]?delete S.hd[id]:S.hd[id]={t:Date.now(),by:me()};S.hs[WK()]=wstats();R()}
 function rToday(){const td=wdx(new Date()),A=HH(),T=A.filter(x=>x.day==td),L=A.filter(x=>x.day<td&&!S.hd[x.id]),hm=t=>new Date(t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
  const info=x=>{const h=S.hd[x.id],o=ph(x);let t=o?`<i class="dot" style="background:${pc(o)}"></i>${esc(o)}`:'Niemand zugeteilt';
   if(h&&typeof h=='object'&&h.t){const d=new Date(h.t),same=ymd(d)==ymd(new Date());t+=` · erledigt${h.by&&h.by!=o?' von '+esc(h.by):''} ${same?'um '+hm(h.t):WD[wdx(d)]+' '+hm(h.t)}`}else if(h)t+=' · erledigt';return t};
- const row=(x,late)=>`<div class="it${S.hd[x.id]?' dn':''}" onclick="tgH('${x.id}')"${can(x)?'':' style="opacity:.6"'}><span class="ck"></span><div class="gr1"><div class="t">${esc(x.n)}</div><small>${late?WDL[x.day]+' · ':''}${info(x)}</small></div></div>`;
+ const row=(x,late)=>`<div class="it${S.hd[x.id]?' dn':''}" onclick="tgH('${x.id}',1)"><span class="ck"></span><div class="gr1"><div class="t">${esc(x.n)}</div><small>${late?WDL[x.day]+' · ':''}${info(x)}</small></div></div>`;
  const open=T.filter(x=>!S.hd[x.id]),done=T.filter(x=>S.hd[x.id]).sort((a,b)=>((S.hd[b.id]||{}).t||0)-((S.hd[a.id]||{}).t||0));
  const per=S.pp.map(p=>{const m=T.filter(x=>ph(x)==p),o=m.filter(x=>!S.hd[x.id]).length;return m.length?`<div class="it"><div class="gr1"><div class="t"><i class="dot" style="background:${pc(p)}"></i>${esc(p)}</div><small>${m.map(x=>(S.hd[x.id]?'✅ ':'⏳ ')+esc(x.n)).join(' · ')}</small></div><strong style="color:${o?'var(--mu)':'#34c759'}">${o?o+' offen':'fertig'}</strong></div>`:''}).join('');
- $('#m').innerHTML=`<div class="card"><small>${new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})}</small><div class="t" style="font-weight:600;margin:4px 0">${T.length?done.length+' von '+T.length+' Aufgaben heute erledigt':'Heute keine Aufgaben'}</div>${T.length?`<div class="pg"><i style="width:${done.length/T.length*100}%"></i></div>`:''}</div>
+ $('#m').innerHTML=`${S.pp.length?`<div class="card f"><small>Wer bist du? Hier darf jeder jede Aufgabe abhaken, z. B. wenn du für jemanden einspringst.</small><select onchange="S.me=this.value;save();R()"><option value="">Bitte wählen …</option>${S.pp.map(p=>`<option${p==me()?' selected':''}>${esc(p)}</option>`).join('')}</select></div>`:''}<div class="card"><small>${new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})}</small><div class="t" style="font-weight:600;margin:4px 0">${T.length?done.length+' von '+T.length+' Aufgaben heute erledigt':'Heute keine Aufgaben'}</div>${T.length?`<div class="pg"><i style="width:${done.length/T.length*100}%"></i></div>`:''}</div>
 ${per?`<h3>Wer macht was heute</h3><div class="card list">${per}</div>`:''}
 <h3>Noch offen heute (${open.length})</h3>${open.length?`<div class="card list">${open.map(x=>row(x)).join('')}</div>`:'<div class="card"><small>Alles erledigt 🎉</small></div>'}
 ${L.length?`<h3>Noch offen von früheren Tagen (${L.length})</h3><div class="card list">${L.map(x=>row(x,1)).join('')}</div>`:''}
 <h3>Heute erledigt (${done.length})</h3>${done.length?`<div class="card list">${done.map(x=>row(x)).join('')}</div>`:'<div class="card"><small>Noch nichts erledigt.</small></div>'}
-<small style="margin:0 4px">Abhaken kannst du nur deine eigenen Aufgaben. Wer wann abgehakt hat, siehst du hier, sobald die Familie synchronisiert ist.</small>`}
+<small style="margin:0 4px">Hier darf jeder jede Aufgabe abhaken. Im Reiter Haushalt kannst du nur deine eigenen abhaken. Wer wann abgehakt hat, steht hier.</small>`}
 function newWeek(){if(confirm('Neue Woche starten? Alle Häkchen werden zurückgesetzt, erledigte einmalige Aufgaben entfernt.')){S.hh=S.hh.filter(x=>!(x.t=='o'&&S.hd[x.id]));S.hd={};S.hw=WK();R();toast('Neue Woche gestartet')}}
 function persons(){modal(`<h2>Personen</h2><div class="f">${S.pp.length?`<div class="card list">${S.pp.map((p,i)=>`<div class="it"><i class="dot" style="background:${pc(p)}"></i><div class="gr1">${esc(p)}</div><button class="x" aria-label="Entfernen" onclick="delP(${i})">×</button></div>`).join('')}</div>`:''}<input id="pn" placeholder="Name"><button class="btn" onclick="addP()">Person hinzufügen</button><button class="btn sec" onclick="closeM()">Fertig</button></div>`)}
 function addP(){const n=$('#pn').value.trim();if(n&&!S.pp.includes(n))S.pp.push(n);R();persons()}
