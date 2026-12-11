@@ -7,13 +7,13 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Alltag">
-<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f4f6f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)">
 <link rel="apple-touch-icon" href="">
 <title>Alltag</title>
 <style>
-:root{color-scheme:light dark;--bg:#f2f2f7;--card:#fff;--in:#eeeef0;--tx:#000;--mu:#8e8e93;--ln:#d1d1d6;--ac:#007aff;--gr:#34c759;--rd:#ff3b30;--or:#ff9500;--bar:rgba(249,249,249,.86);--wn:#fff4e0}
-@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--in:#2c2c2e;--tx:#fff;--ln:#38383a;--ac:#0a84ff;--gr:#30d158;--rd:#ff453a;--or:#ff9f0a;--bar:rgba(22,22,24,.86);--wn:#3a2a10}}
+:root{color-scheme:light dark;--bg:#f4f6f8;--card:#fff;--in:#eef1f4;--tx:#0f1720;--mu:#667383;--ln:#e0e5eb;--ac:#0d8a7e;--ac2:#12a594;--onac:#fff;--gr:#22b573;--rd:#ef4444;--or:#f59e0b;--bar:rgba(255,255,255,.9);--wn:#fff3dc;--sh:0 1px 2px rgba(15,23,32,.05),0 8px 24px rgba(15,23,32,.06)}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--card:#161b22;--in:#212833;--tx:#f2f5f8;--mu:#8e99a8;--ln:#2a3340;--ac:#2cd3bd;--ac2:#14b8a6;--onac:#04211d;--gr:#3ddc97;--rd:#ff6b6b;--or:#ffb547;--bar:rgba(13,17,23,.92);--wn:#3a2f16;--sh:none}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
 button{font-family:inherit;touch-action:manipulation;cursor:pointer}
@@ -65,6 +65,43 @@ h2{margin:4px 0 14px;font-size:22px}
 .past{opacity:.45}[hidden]{display:none!important}.row>*{min-width:0}.chips{display:flex;gap:8px;overflow-x:auto;margin:0 -16px 14px;padding:2px 16px;scrollbar-width:none}.chips button{flex:none;border:0;border-radius:18px;padding:8px 14px;background:var(--card);color:var(--tx);font-size:15px;display:flex;align-items:center}.chips .on{background:var(--ac);color:#fff}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;flex:none;vertical-align:baseline}.card .days span{background:var(--in)}.tg{display:flex;align-items:center;gap:10px;font-size:15px;padding:2px 2px}.tg input{width:22px;height:22px;flex:none;padding:0;-webkit-appearance:checkbox;appearance:auto;accent-color:var(--ac)}.warn{background:var(--wn)}
 #toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:rgba(40,40,40,.94);color:#fff;padding:10px 16px;border-radius:20px;font-size:15px;opacity:0;transition:.3s;pointer-events:none;z-index:30;max-width:90%;text-align:center}
 #toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* Neues Design: ruhiger, größere Karten, abgesetzte Bereiche */
+header{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none;padding:calc(env(safe-area-inset-top) + 14px) 18px 8px}
+h1{font-size:34px;font-weight:800;letter-spacing:-.03em}
+.gear{width:42px;height:42px;border-radius:50%;background:var(--card);border:1px solid var(--ln);font-size:19px;padding:0;display:grid;place-items:center;box-shadow:var(--sh)}
+main{padding:10px 16px calc(118px + env(safe-area-inset-bottom))}
+nav{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));padding:6px;border:1px solid var(--ln);border-radius:26px;background:var(--bar);box-shadow:0 10px 30px rgba(0,0,0,.18);gap:2px}
+nav button{padding:7px 0 5px;border-radius:20px;font-size:10px;font-weight:600;transition:background .15s}
+nav .on{background:rgba(20,184,166,.16);background:color-mix(in srgb,var(--ac) 17%,transparent)}
+#toast{bottom:calc(100px + env(safe-area-inset-bottom));border-radius:999px;font-weight:500}
+.card{border-radius:20px;border:1px solid var(--ln);box-shadow:var(--sh);padding:14px;margin-bottom:18px}
+.card.list{padding:0 0 0 16px}
+.it{min-height:58px;padding:12px 14px 12px 0}
+.ck{width:26px;height:26px;border-color:var(--mu);opacity:.9}
+.dn .ck{background:var(--ac);border-color:var(--ac);opacity:1}.dn .ck::after{color:var(--onac)}
+.dn{opacity:.62}
+h3{font-size:20px;font-weight:700;color:var(--tx);letter-spacing:-.01em;margin:28px 4px 10px}
+h2{font-size:24px;font-weight:800;letter-spacing:-.02em}
+small{line-height:1.4}
+.btn{border-radius:16px;background:linear-gradient(135deg,var(--ac),var(--ac2));color:var(--onac);font-weight:700;box-shadow:0 8px 22px -10px var(--ac);padding:14px}
+.btn.sec,.btn.red{background:var(--card);border:1px solid var(--ln);box-shadow:none}.btn.sec{color:var(--ac)}
+.chips{margin:0 -16px 16px;padding:2px 16px}
+.chips button{border:1px solid var(--ln);border-radius:999px;padding:9px 16px;font-weight:600;background:var(--card);color:var(--mu)}
+.chips .on{background:linear-gradient(135deg,var(--ac),var(--ac2));color:var(--onac);border-color:transparent}
+.chip{border-radius:999px;border:1px solid var(--ln);background:var(--card)}
+input,select,textarea{border-radius:14px;border:1px solid var(--ln);background:var(--in)}
+.sheet input,.sheet textarea{background:var(--in)}
+.cal .sl{background:var(--ac);color:var(--onac)}
+.days span{border-radius:12px;border:1px solid var(--ln)}
+.days input:checked+span{background:var(--ac);color:var(--onac);border-color:var(--ac);font-weight:700}
+.pg{height:8px;border-radius:4px}.pg i{background:linear-gradient(90deg,var(--ac),var(--ac2));border-radius:4px}
+.sum>div{border-radius:18px;border:1px solid var(--ln);box-shadow:var(--sh)}
+.mod{background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.sheet{border-radius:28px 28px 0 0;border:1px solid var(--ln);border-bottom:0}
+.warn{border-color:var(--or)}
+.dot{width:11px;height:11px}
+.ad summary{list-style:none;font-weight:700;color:var(--ac);font-size:17px;cursor:pointer;text-align:center;padding:2px 0}.ad summary::-webkit-details-marker{display:none}.ad[open] summary{margin-bottom:2px}
 </style>
 </head>
 <body>
@@ -81,7 +118,7 @@ h2{margin:4px 0 14px;font-size:22px}
 <div id="mod" class="mod"><div class="sheet" id="sh"></div></div>
 <div id="toast"></div>
 <script>
-const VER=31;
+const VER=33;
 (async()=>{try{if(location.protocol=='file:')return;const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});if(!r.ok)return;const h=await r.text(),m=h.match(/const VER=(\d+);/);if(m&&+m[1]>VER&&!sessionStorage.getItem('upd'+m[1])){sessionStorage.setItem('upd'+m[1],1);location.replace(location.pathname+'?v='+m[1])}}catch(e){}})();
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],K='alltag-v1';
 let S=Object.assign({shop:[],wk:[],done:{},hh:[],hd:{},rem:[],topic:''},JSON.parse(localStorage.getItem(K)||'{}'));
@@ -218,12 +255,12 @@ ${S.pp.length&&!S.all&&!me()?'<div class="card warn">Wähle im Feld darunter aus
 ${S.pp.length?'':'<div class="card warn" onclick="persons()">Lege unter „Personen“ alle an, die mitmachen. Dann verteilt die App die Aufgaben automatisch und wechselt jede Woche. Tippe hier.</div>'}
 ${S.pp.length?`<div class="card f"><small>Wer bist du? Abhaken kannst du nur deine eigenen Aufgaben.</small><select onchange="S.me=this.value;save();R()"><option value="">Bitte wählen …</option>${S.pp.map(p=>`<option${p==me()?' selected':''}>${esc(p)}</option>`).join('')}</select></div>`:''}
 <div class="row" style="margin-bottom:16px"><button class="btn" style="margin:0" onclick="pdfPlan(0)">📄 PDF diese Woche</button><button class="btn sec" style="margin:0" onclick="pdfPlan(1)">Nächste Woche</button></div>
-<div class="card f"><select id="ha" onchange="haT()">${S.hv.map(t=>`<option>${esc(t)}</option>`).join('')}<option value="__n">Eigene Aufgabe …</option></select>
+<details class="card ad"><summary>＋ Aufgabe hinzufügen</summary><div class="f" style="margin-top:12px"><select id="ha" onchange="haT()">${S.hv.map(t=>`<option>${esc(t)}</option>`).join('')}<option value="__n">Eigene Aufgabe …</option></select>
 <div class="f" id="hnw"${S.hv.length?' hidden':''}><input id="hn" placeholder="Name der neuen Aufgabe"><label class="tg"><input type="checkbox" id="hs" checked>Für später zur Auswahl speichern</label></div>
 <small>An welchen Tagen?</small><div class="days" id="hdys">${WD.map((d,i)=>`<label><input type="checkbox" value="${i}"${i==td?' checked':''}><span>${d}</span></label>`).join('')}</div>
 <div class="row"><button class="chip" onclick="hSet([0,1,2,3,4,5,6])">Jeden Tag</button><button class="chip" onclick="hSet([0,1,2,3,4])">Mo–Fr</button><button class="chip" onclick="hSet([5,6])">Wochenende</button></div>
 <select id="hp"><option value="">Niemand zugeteilt</option>${S.pp.map(p=>`<option${p==S.hf?' selected':''}>${esc(p)}</option>`).join('')}</select>
-<div class="days"><label><input type="radio" name="ht" value="w" checked><span>Wöchentlich</span></label><label><input type="radio" name="ht" value="o"><span>Einmalig</span></label></div><label class="tg"><input type="checkbox" id="hany">Jeder darf diese Aufgabe abhaken</label><button class="btn" onclick="addHH()">Hinzufügen</button></div>
+<div class="days"><label><input type="radio" name="ht" value="w" checked><span>Wöchentlich</span></label><label><input type="radio" name="ht" value="o"><span>Einmalig</span></label></div><label class="tg"><input type="checkbox" id="hany">Jeder darf diese Aufgabe abhaken</label><button class="btn" onclick="addHH()">Hinzufügen</button></div></details>
 ${n?`<div class="card"><small>Diese Woche erledigt: ${dn} von ${n}</small><div class="pg"><i style="width:${dn/n*100}%"></i></div></div>`:''}
 ${WDL.map((d,i)=>{if(i<td)return'';const T=F.filter(x=>x.day==i);return(i==td+3?'<h2 style="margin:22px 4px 0;font-size:15px;color:var(--mu)">Später diese Woche</h2>':'')+`<h3>${d}${i==td?' (heute)':i==td+1?' (morgen)':''}</h3>`+(T.length?`<div class="card list">${T.map(x=>`<div class="it${S.hd[x.id]?' dn':''}" onclick="tgH('${x.id}')"${can(x)?'':' style="opacity:.6"'}><span class="ck"></span><div class="gr1"><div class="t">${esc(x.n)}</div><small>${ph(x)?`<i class="dot" style="background:${pc(ph(x))}"></i>${esc(ph(x))}${x.rot?' ↻':''}${x.ea?' – eigenes Zimmer':''}`:'Niemand zugeteilt'}${x.t=='o'?' – einmalig':''}</small></div><button class="x" aria-label="Löschen" onclick="event.stopPropagation();${x.base?`delEa('${x.base}')`:`del('hh','${x.id}')`}">×</button></div>`).join('')}</div>`:'<div class="card"><small>Keine Aufgaben</small></div>')}).join('')}
 ${S.hh.length?'<button class="btn sec" onclick="newWeek()">Neue Woche starten</button>':''}`}
