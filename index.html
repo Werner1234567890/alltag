@@ -81,7 +81,7 @@ h2{margin:4px 0 14px;font-size:22px}
 <div id="mod" class="mod"><div class="sheet" id="sh"></div></div>
 <div id="toast"></div>
 <script>
-const VER=30;
+const VER=31;
 (async()=>{try{if(location.protocol=='file:')return;const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});if(!r.ok)return;const h=await r.text(),m=h.match(/const VER=(\d+);/);if(m&&+m[1]>VER&&!sessionStorage.getItem('upd'+m[1])){sessionStorage.setItem('upd'+m[1],1);location.replace(location.pathname+'?v='+m[1])}}catch(e){}})();
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],K='alltag-v1';
 let S=Object.assign({shop:[],wk:[],done:{},hh:[],hd:{},rem:[],topic:''},JSON.parse(localStorage.getItem(K)||'{}'));
@@ -225,7 +225,7 @@ ${S.pp.length?`<div class="card f"><small>Wer bist du? Abhaken kannst du nur dei
 <select id="hp"><option value="">Niemand zugeteilt</option>${S.pp.map(p=>`<option${p==S.hf?' selected':''}>${esc(p)}</option>`).join('')}</select>
 <div class="days"><label><input type="radio" name="ht" value="w" checked><span>Wöchentlich</span></label><label><input type="radio" name="ht" value="o"><span>Einmalig</span></label></div><label class="tg"><input type="checkbox" id="hany">Jeder darf diese Aufgabe abhaken</label><button class="btn" onclick="addHH()">Hinzufügen</button></div>
 ${n?`<div class="card"><small>Diese Woche erledigt: ${dn} von ${n}</small><div class="pg"><i style="width:${dn/n*100}%"></i></div></div>`:''}
-${WDL.map((d,i)=>{const T=F.filter(x=>x.day==i);return`<h3>${d}${i==td?' (heute)':''}</h3>`+(T.length?`<div class="card list">${T.map(x=>`<div class="it${S.hd[x.id]?' dn':''}" onclick="tgH('${x.id}')"${can(x)?'':' style="opacity:.6"'}><span class="ck"></span><div class="gr1"><div class="t">${esc(x.n)}</div><small>${ph(x)?`<i class="dot" style="background:${pc(ph(x))}"></i>${esc(ph(x))}${x.rot?' ↻':''}${x.ea?' – eigenes Zimmer':''}`:'Niemand zugeteilt'}${x.t=='o'?' – einmalig':''}</small></div><button class="x" aria-label="Löschen" onclick="event.stopPropagation();${x.base?`delEa('${x.base}')`:`del('hh','${x.id}')`}">×</button></div>`).join('')}</div>`:'<div class="card"><small>Keine Aufgaben</small></div>')}).join('')}
+${WDL.map((d,i)=>{if(i<td)return'';const T=F.filter(x=>x.day==i);return(i==td+3?'<h2 style="margin:22px 4px 0;font-size:15px;color:var(--mu)">Später diese Woche</h2>':'')+`<h3>${d}${i==td?' (heute)':i==td+1?' (morgen)':''}</h3>`+(T.length?`<div class="card list">${T.map(x=>`<div class="it${S.hd[x.id]?' dn':''}" onclick="tgH('${x.id}')"${can(x)?'':' style="opacity:.6"'}><span class="ck"></span><div class="gr1"><div class="t">${esc(x.n)}</div><small>${ph(x)?`<i class="dot" style="background:${pc(ph(x))}"></i>${esc(ph(x))}${x.rot?' ↻':''}${x.ea?' – eigenes Zimmer':''}`:'Niemand zugeteilt'}${x.t=='o'?' – einmalig':''}</small></div><button class="x" aria-label="Löschen" onclick="event.stopPropagation();${x.base?`delEa('${x.base}')`:`del('hh','${x.id}')`}">×</button></div>`).join('')}</div>`:'<div class="card"><small>Keine Aufgaben</small></div>')}).join('')}
 ${S.hh.length?'<button class="btn sec" onclick="newWeek()">Neue Woche starten</button>':''}`}
 function haT(){$('#hnw').hidden=$('#ha').value!='__n'}
 function hSet(a){$$('#hdys input').forEach(i=>i.checked=a.includes(+i.value))}
